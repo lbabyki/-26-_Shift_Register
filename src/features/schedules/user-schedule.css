@@ -1,0 +1,217 @@
+.user-schedule-page {
+  display: grid;
+  gap: 20px;
+}
+
+.user-schedule-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid rgba(20, 33, 61, 0.1);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(20, 33, 61, 0.07);
+}
+
+.user-schedule-published-badge {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.1);
+  color: #0f766e;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.user-schedule-summary h2 {
+  margin: 10px 0 4px;
+  color: var(--text-primary);
+  font-size: 1.4rem;
+}
+
+.user-schedule-summary p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.user-schedule-summary-meta {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.user-schedule-summary-meta > div {
+  display: grid;
+  min-width: 128px;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f7f9fc;
+}
+
+.user-schedule-summary-meta span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.user-schedule-summary-meta strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.user-schedule-board-card {
+  overflow: hidden;
+  border: 1px solid rgba(20, 33, 61, 0.1);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(20, 33, 61, 0.07);
+}
+
+.user-schedule-board-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(20, 33, 61, 0.08);
+}
+
+.user-schedule-board-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+}
+
+.user-schedule-board-heading p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.user-schedule-board-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.user-schedule-week-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  min-width: 1050px;
+}
+
+.user-schedule-day-column {
+  min-width: 0;
+  border-right: 1px solid rgba(20, 33, 61, 0.08);
+  background: #fff;
+}
+
+.user-schedule-day-column:last-child {
+  border-right: 0;
+}
+
+.user-schedule-day-header {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 13px 10px;
+  border-bottom: 1px solid rgba(20, 33, 61, 0.08);
+  background: #f7f9fc;
+}
+
+.user-schedule-day-header strong {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.user-schedule-day-header span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.user-schedule-day-body {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 174px;
+  padding: 10px;
+}
+
+.user-schedule-shift-card {
+  display: grid;
+  gap: 4px;
+  padding: 11px;
+  border: 1px solid rgba(15, 118, 110, 0.18);
+  border-radius: 12px;
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.user-schedule-shift-card strong {
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.user-schedule-shift-card span {
+  color: #0f766e;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.user-schedule-shift-card small {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.user-schedule-day-off {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 145px;
+  border: 1px dashed rgba(20, 33, 61, 0.12);
+  border-radius: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.user-schedule-day-off span {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.user-schedule-day-off small {
+  font-size: 0.7rem;
+}
+
+@media (max-width: 760px) {
+  .user-schedule-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .user-schedule-summary-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .user-schedule-summary-meta > div {
+    min-width: 0;
+  }
+
+  .user-schedule-board-scroll {
+    scroll-snap-type: x mandatory;
+  }
+
+  .user-schedule-week-board {
+    grid-template-columns: repeat(7, minmax(76vw, 76vw));
+    min-width: max-content;
+  }
+
+  .user-schedule-day-column {
+    scroll-snap-align: start;
+  }
+}

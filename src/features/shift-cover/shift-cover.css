@@ -1,0 +1,763 @@
+/* =========================================================
+   SHIFT COVER REQUESTS
+   A asks B to cover A's shift; Admin must approve transfer.
+   ========================================================= */
+
+.shift-cover-page {
+  display: grid;
+  gap: 18px;
+}
+
+.shift-cover-page-header {
+  margin-bottom: 0;
+}
+
+.shift-cover-user-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.shift-cover-create-card,
+.shift-cover-history-card {
+  min-width: 0;
+}
+
+.shift-cover-step-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.shift-cover-step-heading.second,
+.shift-cover-step-heading.third {
+  margin-top: 24px;
+}
+
+.shift-cover-step-heading > span {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.shift-cover-step-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.shift-cover-step-heading p {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.shift-cover-assignment-list,
+.shift-cover-candidate-list,
+.shift-cover-request-list,
+.shift-cover-admin-list {
+  display: grid;
+  gap: 10px;
+}
+
+.shift-cover-assignment-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.shift-cover-assignment-card:hover,
+.shift-cover-assignment-card.selected {
+  border-color: #818cf8;
+  background: #f8f9ff;
+}
+
+.shift-cover-assignment-card.selected {
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.12);
+}
+
+.shift-cover-date-box {
+  min-width: 92px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #374151;
+  text-align: center;
+}
+
+.shift-cover-date-box strong {
+  font-size: 0.72rem;
+}
+
+.shift-cover-assignment-main {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.shift-cover-assignment-main strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-assignment-main span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.shift-cover-select-pill,
+.shift-cover-pending-pill,
+.shift-cover-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.shift-cover-select-pill {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.shift-cover-pending-pill,
+.shift-cover-status.status-pending {
+  background: rgba(245, 158, 11, 0.13);
+  color: #b45309;
+}
+
+.shift-cover-status.status-approved {
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+}
+
+.shift-cover-status.status-rejected,
+.shift-cover-status.status-cancelled {
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+}
+
+.shift-cover-pending-note,
+.shift-cover-empty-candidates {
+  padding: 13px 14px;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  background: #fafafa;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.shift-cover-pending-note {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.shift-cover-candidate-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.shift-cover-candidate-card:hover,
+.shift-cover-candidate-card.selected {
+  border-color: #818cf8;
+  background: #fafaff;
+}
+
+.shift-cover-radio {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cbd5e1;
+  border-radius: 999px;
+}
+
+.shift-cover-radio.selected {
+  border: 5px solid #6366f1;
+}
+
+.shift-cover-candidate-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.shift-cover-candidate-main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.shift-cover-candidate-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shift-cover-candidate-title strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-candidate-title span {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.shift-cover-candidate-main > small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-candidate-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.shift-cover-candidate-tags span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.shift-cover-candidate-tags span.good {
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+}
+
+.shift-cover-candidate-tags span.neutral {
+  background: rgba(245, 158, 11, 0.1);
+  color: #a16207;
+}
+
+.shift-cover-score {
+  display: grid;
+  justify-items: center;
+  min-width: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.shift-cover-score strong {
+  font-size: 0.9rem;
+}
+
+.shift-cover-score small {
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+
+.shift-cover-note-field {
+  margin-top: 10px;
+}
+
+.shift-cover-note-field textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid rgba(20, 33, 61, 0.14);
+  border-radius: 12px;
+  resize: vertical;
+  background: #fff;
+  color: var(--text-primary);
+}
+
+.shift-cover-note-field textarea:focus {
+  outline: none;
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.shift-cover-sticky-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fbfcff;
+}
+
+.shift-cover-sticky-action > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.shift-cover-sticky-action span {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
+
+.shift-cover-sticky-action strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-request-card {
+  display: grid;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.shift-cover-request-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shift-cover-request-head small {
+  color: var(--text-muted);
+  font-size: 0.63rem;
+}
+
+.shift-cover-request-shift,
+.shift-cover-person-row {
+  display: grid;
+  gap: 3px;
+}
+
+.shift-cover-request-shift strong,
+.shift-cover-person-row strong {
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.shift-cover-request-shift span,
+.shift-cover-person-row span {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+}
+
+.shift-cover-note-box {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.shift-cover-note-box.admin {
+  background: #fff7ed;
+}
+
+.shift-cover-note-box span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.63rem;
+  font-weight: 700;
+}
+
+.shift-cover-note-box p {
+  margin: 3px 0 0;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+/* Admin */
+.shift-cover-admin-toolbar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.shift-cover-admin-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #fff;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.shift-cover-admin-toolbar button.active {
+  border-color: #818cf8;
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 800;
+}
+
+.shift-cover-admin-toolbar button span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.12);
+  font-size: 0.68rem;
+}
+
+.shift-cover-admin-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.shift-cover-admin-request {
+  display: grid;
+  gap: 14px;
+}
+
+.shift-cover-admin-people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.shift-cover-admin-people > div:not(.shift-cover-transfer-arrow) {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.shift-cover-admin-people span,
+.shift-cover-admin-shift span {
+  color: var(--text-muted);
+  font-size: 0.63rem;
+}
+
+.shift-cover-admin-people strong,
+.shift-cover-admin-shift strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-admin-people small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shift-cover-transfer-arrow {
+  color: #6366f1;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.shift-cover-admin-shift {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.shift-cover-admin-shift > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.shift-cover-admin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+/* Admin notification */
+.nav-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-notification-badge,
+.topbar-notification-badge {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.63rem;
+  font-weight: 800;
+}
+
+.nav-notification-badge {
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 5px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-notification-button {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.topbar-notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+}
+
+.admin-realtime-toast {
+  position: fixed;
+  z-index: 1000;
+  top: 84px;
+  right: 20px;
+  width: min(360px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18);
+  text-align: left;
+}
+
+.admin-realtime-toast > div {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-realtime-toast strong {
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.admin-realtime-toast small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+/* Button directly from published schedule */
+.my-schedule-shift-actions {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+
+.my-schedule-cover-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 9px;
+  background: #f8f9ff;
+  color: #4f46e5;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .shift-cover-user-layout,
+  .shift-cover-admin-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .shift-cover-page {
+    gap: 12px;
+  }
+
+  .shift-cover-page-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .shift-cover-user-layout {
+    gap: 12px;
+  }
+
+  .shift-cover-create-card,
+  .shift-cover-history-card {
+    padding: 14px;
+  }
+
+  .shift-cover-assignment-list {
+    display: flex;
+    overflow-x: auto;
+    gap: 9px;
+    padding-bottom: 5px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .shift-cover-assignment-card {
+    min-width: min(82vw, 360px);
+    scroll-snap-align: start;
+    grid-template-columns: 1fr auto;
+  }
+
+  .shift-cover-date-box {
+    grid-column: 1 / -1;
+    width: fit-content;
+    min-width: 0;
+  }
+
+  .shift-cover-candidate-card {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .shift-cover-score {
+    grid-column: 2 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .shift-cover-sticky-action {
+    position: sticky;
+    bottom: 10px;
+    z-index: 4;
+    flex-direction: column;
+    align-items: stretch;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12);
+  }
+
+  .shift-cover-sticky-action .primary-button {
+    width: 100%;
+  }
+
+  .shift-cover-admin-people {
+    grid-template-columns: 1fr;
+  }
+
+  .shift-cover-transfer-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+
+  .shift-cover-admin-shift {
+    grid-template-columns: 1fr;
+  }
+
+  .shift-cover-admin-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .shift-cover-admin-actions > * {
+    width: 100%;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-notification-button {
+    display: grid;
+  }
+
+  .admin-realtime-toast {
+    top: 76px;
+    right: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  .my-schedule-shift-actions {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-items: stretch;
+  }
+
+  .my-schedule-cover-button,
+  .my-schedule-shift-actions .my-schedule-confirmed {
+    width: 100%;
+    justify-content: center;
+  }
+}
