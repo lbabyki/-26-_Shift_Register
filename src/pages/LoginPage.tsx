@@ -12,7 +12,12 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!loading && user && role) {
-    return <Navigate to={role === "ADMIN" ? "/admin" : "/user"} replace />;
+    return (
+      <Navigate
+        to={role === "ADMIN" || role === "OWNER" ? "/admin" : "/user"}
+        replace
+      />
+    );
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -23,9 +28,14 @@ export function LoginPage() {
     try {
       const resolvedRole = await signIn(email.trim(), password);
 
-      navigate(resolvedRole === "ADMIN" ? "/admin" : "/user", {
-        replace: true,
-      });
+      navigate(
+        resolvedRole === "ADMIN" || resolvedRole === "OWNER"
+          ? "/admin"
+          : "/user",
+        {
+          replace: true,
+        },
+      );
     } catch (error) {
       if (error instanceof Error) {
         if (error.message === "ACCOUNT_PENDING") {

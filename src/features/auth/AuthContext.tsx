@@ -23,7 +23,7 @@ const initialAuthState: AuthState = {
 };
 
 function isAppRole(value: unknown): value is AppRole {
-  return value === "ADMIN" || value === "USER";
+  return value === "OWNER" || value === "ADMIN" || value === "USER";
 }
 
 function isAccountStatus(value: unknown): value is AccountStatus {

@@ -425,6 +425,7 @@ serve(async (request) => {
       const { data, error } = await adminClient
         .from("profiles")
         .select(PROFILE_COLUMNS)
+        .eq("role", "USER")
         .order("created_at", {
           ascending: false,
         });
@@ -531,6 +532,26 @@ serve(async (request) => {
         });
       }
 
+      const { error: passwordMetadataError } = await adminClient
+        .from("account_password_security")
+        .upsert(
+          {
+            user_id: userId,
+            last_password_changed_at: now,
+            last_changed_by: user.id,
+            last_change_source: "ACCOUNT_CREATED",
+            reset_count: 0,
+          },
+          { onConflict: "user_id" },
+        );
+
+      if (passwordMetadataError) {
+        console.error(
+          "Failed to initialize password security metadata:",
+          passwordMetadataError,
+        );
+      }
+
       await writeAuditLog(adminClient, {
         actorId: user.id,
 
@@ -572,6 +593,12 @@ serve(async (request) => {
       if (findError || !oldProfile) {
         return jsonResponse(404, {
           error: "User profile not found",
+        });
+      }
+
+      if (oldProfile.role !== "USER") {
+        return jsonResponse(403, {
+          error: "Admin user management can act on USER accounts only",
         });
       }
 
@@ -649,6 +676,12 @@ serve(async (request) => {
         });
       }
 
+      if (profile.role !== "USER") {
+        return jsonResponse(403, {
+          error: "Admin user management can act on USER accounts only",
+        });
+      }
+
       if (profile.status !== "PENDING") {
         return jsonResponse(400, {
           error: "Only pending users can be rejected",
@@ -710,6 +743,12 @@ serve(async (request) => {
     if (findError || !oldProfile) {
       return jsonResponse(404, {
         error: "User profile not found",
+      });
+    }
+
+    if (oldProfile.role !== "USER") {
+      return jsonResponse(403, {
+        error: "Admin user management can act on USER accounts only",
       });
     }
 

@@ -1,5 +1,5 @@
 export type AppGender = "MALE" | "FEMALE";
-export type AppRole = "ADMIN" | "USER";
+export type AppRole = "OWNER" | "ADMIN" | "USER";
 export type UserStatus = "PENDING" | "ACTIVE" | "INACTIVE";
 export type EditableUserStatus = "ACTIVE" | "INACTIVE";
 

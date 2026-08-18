@@ -2,10 +2,12 @@ import "../features/schedules/schedules.css";
 import "../features/shift-cover/shift-cover.css";
 import "../features/profile/profile.css";
 import "../features/dashboard/dashboard.css";
+import "../features/security/security.css";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AdminRoute } from "../features/auth/AdminRoute";
-import { ProtectedRoute } from "../features/auth/ProtectedRoute";
+import { OwnerRoute } from "../features/auth/OwnerRoute";
+import { UserRoute } from "../features/auth/UserRoute";
 import { useAuth } from "../features/auth/useAuth";
 
 import { AdminLayout } from "../components/layout/AdminLayout";
@@ -25,6 +27,7 @@ import { ShiftsPage } from "../pages/admin/ShiftsPage";
 import { AuditLogsPage } from "../pages/admin/AuditLogsPage";
 import { SchedulesPage } from "../pages/admin/SchedulesPage";
 import { ShiftCoverPage as AdminShiftCoverPage } from "../pages/admin/ShiftCoverPage";
+import { OwnerAccountsPage } from "../pages/admin/OwnerAccountsPage";
 
 import { AvailabilityPage } from "../pages/user/AvailabilityPage";
 import { SchedulePage } from "../pages/user/SchedulePage";
@@ -42,7 +45,12 @@ function RoleRedirect() {
     return <Navigate to="/login" replace />;
   }
 
-  return <Navigate to={role === "ADMIN" ? "/admin" : "/user"} replace />;
+  return (
+    <Navigate
+      to={role === "ADMIN" || role === "OWNER" ? "/admin" : "/user"}
+      replace
+    />
+  );
 }
 
 export function AppRouter() {
@@ -70,14 +78,22 @@ export function AppRouter() {
         <Route path="schedules" element={<SchedulesPage />} />
         <Route path="shift-cover" element={<AdminShiftCoverPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
+        <Route
+          path="accounts"
+          element={
+            <OwnerRoute>
+              <OwnerAccountsPage />
+            </OwnerRoute>
+          }
+        />
       </Route>
 
       <Route
         path="/user"
         element={
-          <ProtectedRoute>
+          <UserRoute>
             <UserLayout />
-          </ProtectedRoute>
+          </UserRoute>
         }
       >
         <Route index element={<UserDashboardPage />} />

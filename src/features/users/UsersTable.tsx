@@ -8,6 +8,7 @@ type UsersTableProps = {
   onToggleStatus: (user: AdminUser) => Promise<void>;
   onApprove: (user: AdminUser) => Promise<void>;
   onReject: (user: AdminUser) => Promise<void>;
+  onResetPassword: (user: AdminUser) => void;
 };
 
 function getStatusLabel(user: AdminUser) {
@@ -30,6 +31,7 @@ export function UsersTable({
   onApprove,
   onEdit,
   onReject,
+  onResetPassword,
   onToggleStatus,
   pendingUserId,
   users,
@@ -160,6 +162,15 @@ export function UsersTable({
                             : user.status === "ACTIVE"
                               ? "Khóa"
                               : "Mở khóa"}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="ghost-button"
+                          onClick={() => onResetPassword(user)}
+                          disabled={isPendingRequest}
+                        >
+                          Đặt lại MK
                         </button>
                       </div>
                     )}

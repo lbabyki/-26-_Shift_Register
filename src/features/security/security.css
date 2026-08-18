@@ -1,0 +1,276 @@
+.security-page {
+  display: grid;
+  gap: 20px;
+}
+
+.security-owner-note,
+.security-warning-note {
+  padding: 13px 15px;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.07);
+  color: #8a5a15;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.security-owner-note strong,
+.security-warning-note strong {
+  color: #7c4a03;
+}
+
+.security-self-password-card,
+.security-accounts-card {
+  padding: 20px;
+  border: 1px solid rgba(20, 33, 61, 0.1);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(20, 33, 61, 0.06);
+}
+
+.security-section-header,
+.security-accounts-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.security-section-header h2,
+.security-accounts-heading h2 {
+  margin: 4px 0 4px;
+  color: var(--text-primary);
+  font-size: 1.08rem;
+}
+
+.security-section-header p,
+.security-accounts-heading p {
+  margin: 0;
+  max-width: 720px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.security-eyebrow {
+  color: #6366f1;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.security-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.security-form-actions,
+.security-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.security-account-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.security-account-role.owner {
+  background: rgba(124, 58, 237, 0.1);
+  color: #6d28d9;
+}
+
+.security-account-role.admin {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+
+.security-account-role.user {
+  background: rgba(15, 118, 110, 0.1);
+  color: #0f766e;
+}
+
+.security-password-meta {
+  display: grid;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.security-password-meta strong {
+  color: var(--text-primary);
+  font-size: 0.74rem;
+}
+
+.security-password-meta span,
+.security-password-meta small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
+
+.security-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.security-account-actions .ghost-button {
+  white-space: nowrap;
+}
+
+.security-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+}
+
+.security-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 28px 75px rgba(15, 23, 42, 0.25);
+}
+
+.security-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.security-modal-header h2 {
+  margin: 5px 0 3px;
+  color: var(--text-primary);
+  font-size: 1.18rem;
+}
+
+.security-modal-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.security-modal-close {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.security-modal .security-warning-note {
+  margin-bottom: 16px;
+}
+
+.security-mobile-list {
+  display: none;
+}
+
+.security-mobile-card {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid rgba(20, 33, 61, 0.09);
+  border-radius: 15px;
+  background: #fff;
+}
+
+.security-mobile-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.security-mobile-card-header strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.security-mobile-card-header span:not(.security-account-role) {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.security-mobile-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.security-mobile-meta > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.security-mobile-meta span {
+  color: var(--text-muted);
+  font-size: 0.63rem;
+}
+
+.security-mobile-meta strong {
+  color: var(--text-primary);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 760px) {
+  .security-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .security-form-grid .field-span-2,
+  .security-form-actions,
+  .security-modal-actions {
+    grid-column: 1;
+  }
+
+  .security-section-header,
+  .security-accounts-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .security-accounts-card .table-scroll {
+    display: none;
+  }
+
+  .security-mobile-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .security-account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .security-account-actions > * {
+    width: 100%;
+  }
+}

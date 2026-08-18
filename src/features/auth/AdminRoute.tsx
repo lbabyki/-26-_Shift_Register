@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
-import { useAuth } from './useAuth.ts'
+import type { ReactNode } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "./useAuth.ts";
 
 export function AdminRoute({ children }: { children: ReactNode }) {
-  const { loading, role, user } = useAuth()
+  const { loading, role, user } = useAuth();
 
   if (loading) {
     return (
@@ -18,16 +18,16 @@ export function AdminRoute({ children }: { children: ReactNode }) {
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" replace />;
   }
 
-  if (role !== 'ADMIN') {
-    return <Navigate to="/user" replace />
+  if (role !== "ADMIN" && role !== "OWNER") {
+    return <Navigate to="/user" replace />;
   }
 
-  return <>{children}</>
+  return <>{children}</>;
 }

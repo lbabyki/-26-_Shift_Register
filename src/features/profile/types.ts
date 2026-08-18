@@ -6,7 +6,7 @@ export type MyProfile = {
   full_name: string | null;
   gender: ProfileGender | null;
   phone_number: string | null;
-  role: "ADMIN" | "USER";
+  role: "OWNER" | "ADMIN" | "USER";
   status: "PENDING" | "ACTIVE" | "INACTIVE";
   max_shifts_per_week: number;
   max_shifts_per_day: number;

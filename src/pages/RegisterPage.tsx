@@ -15,7 +15,12 @@ export function RegisterPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   if (!loading && user && role) {
-    return <Navigate to={role === "ADMIN" ? "/admin" : "/user"} replace />;
+    return (
+      <Navigate
+        to={role === "ADMIN" || role === "OWNER" ? "/admin" : "/user"}
+        replace
+      />
+    );
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

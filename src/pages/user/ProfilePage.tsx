@@ -5,6 +5,7 @@ import {
   updateMyProfile,
 } from "../../features/profile/profile-api";
 import type { MyProfile, ProfileGender } from "../../features/profile/types";
+import { SelfPasswordForm } from "../../features/security/SelfPasswordForm";
 
 function genderLabel(gender: ProfileGender | null): string {
   if (gender === "MALE") return "Nam";
@@ -151,148 +152,157 @@ export function ProfilePage() {
           </div>
         </section>
       ) : (
-        <div className="profile-shell">
-          <section className="profile-summary-card">
-            <div className="profile-avatar-large">
-              {(
-                profile.full_name?.trim()?.[0] ??
-                profile.email[0] ??
-                "U"
-              ).toUpperCase()}
-            </div>
-
-            <div className="profile-summary-main">
-              <h2>{profile.full_name?.trim() || "Nhân viên"}</h2>
-              <span>{profile.email}</span>
-            </div>
-
-            <div className="profile-summary-grid">
-              <div>
-                <span>Giới tính</span>
-                <strong>{genderLabel(profile.gender)}</strong>
-              </div>
-              <div>
-                <span>Số điện thoại</span>
-                <strong>{profile.phone_number || "Chưa cập nhật"}</strong>
-              </div>
-              <div>
-                <span>Giới hạn tuần</span>
-                <strong>{profile.max_shifts_per_week} ca</strong>
-              </div>
-              <div>
-                <span>Giới hạn ngày</span>
-                <strong>{profile.max_shifts_per_day} ca</strong>
-              </div>
-            </div>
-          </section>
-
-          <section className="profile-form-card">
-            <div className="profile-form-header">
-              <h2>Thông tin có thể chỉnh sửa</h2>
-              <p>
-                Giới hạn ca được dùng khi hệ thống tự xếp lịch hoặc Admin phân
-                ca. Việc giảm giới hạn không tự xóa các ca đã được phân trước
-                đó.
-              </p>
-            </div>
-
-            <form className="profile-form-grid" onSubmit={handleSubmit}>
-              <div className="field field-span-2">
-                <label htmlFor="profile-full-name">Họ tên</label>
-                <input
-                  id="profile-full-name"
-                  type="text"
-                  autoComplete="name"
-                  maxLength={120}
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                  placeholder="Nhập họ và tên"
-                  disabled={submitting}
-                  required
-                />
+        <>
+          <div className="profile-shell">
+            <section className="profile-summary-card">
+              <div className="profile-avatar-large">
+                {(
+                  profile.full_name?.trim()?.[0] ??
+                  profile.email[0] ??
+                  "U"
+                ).toUpperCase()}
               </div>
 
-              <div className="field field-span-2">
-                <label>Email</label>
-                <div className="profile-readonly">{profile.email}</div>
+              <div className="profile-summary-main">
+                <h2>{profile.full_name?.trim() || "Nhân viên"}</h2>
+                <span>{profile.email}</span>
               </div>
 
-              <div className="field">
-                <label htmlFor="profile-gender">Giới tính</label>
-                <select
-                  id="profile-gender"
-                  value={gender}
-                  onChange={(event) =>
-                    setGender(event.target.value as ProfileGender)
-                  }
-                  disabled={submitting}
-                >
-                  <option value="MALE">Nam</option>
-                  <option value="FEMALE">Nữ</option>
-                </select>
+              <div className="profile-summary-grid">
+                <div>
+                  <span>Giới tính</span>
+                  <strong>{genderLabel(profile.gender)}</strong>
+                </div>
+                <div>
+                  <span>Số điện thoại</span>
+                  <strong>{profile.phone_number || "Chưa cập nhật"}</strong>
+                </div>
+                <div>
+                  <span>Giới hạn tuần</span>
+                  <strong>{profile.max_shifts_per_week} ca</strong>
+                </div>
+                <div>
+                  <span>Giới hạn ngày</span>
+                  <strong>{profile.max_shifts_per_day} ca</strong>
+                </div>
+              </div>
+            </section>
+
+            <section className="profile-form-card">
+              <div className="profile-form-header">
+                <h2>Thông tin có thể chỉnh sửa</h2>
+                <p>
+                  Giới hạn ca được dùng khi hệ thống tự xếp lịch hoặc Admin phân
+                  ca. Việc giảm giới hạn không tự xóa các ca đã được phân trước
+                  đó.
+                </p>
               </div>
 
-              <div className="field">
-                <label htmlFor="profile-phone">Số điện thoại</label>
-                <input
-                  id="profile-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={phoneNumber}
-                  onChange={(event) => setPhoneNumber(event.target.value)}
-                  placeholder="Ví dụ: 0912345678"
-                  disabled={submitting}
-                />
-                <span className="profile-field-help">
-                  Dùng số điện thoại Zalo của bạn. Chấp nhận dạng 0xxxxxxxxx,
-                  84xxxxxxxxx hoặc +84xxxxxxxxx.
-                </span>
-              </div>
+              <form className="profile-form-grid" onSubmit={handleSubmit}>
+                <div className="field field-span-2">
+                  <label htmlFor="profile-full-name">Họ tên</label>
+                  <input
+                    id="profile-full-name"
+                    type="text"
+                    autoComplete="name"
+                    maxLength={120}
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    placeholder="Nhập họ và tên"
+                    disabled={submitting}
+                    required
+                  />
+                </div>
 
-              <div className="field">
-                <label htmlFor="profile-week-limit">Số ca tối đa / tuần</label>
-                <input
-                  id="profile-week-limit"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={maxWeek}
-                  onChange={(event) => setMaxWeek(Number(event.target.value))}
-                  disabled={submitting}
-                  required
-                />
-                <span className="profile-field-help">
-                  Tài khoản mới mặc định 7 ca/tuần.
-                </span>
-              </div>
+                <div className="field field-span-2">
+                  <label>Email</label>
+                  <div className="profile-readonly">{profile.email}</div>
+                </div>
 
-              <div className="field">
-                <label htmlFor="profile-day-limit">Số ca tối đa / ngày</label>
-                <input
-                  id="profile-day-limit"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={maxDay}
-                  onChange={(event) => setMaxDay(Number(event.target.value))}
-                  disabled={submitting}
-                  required
-                />
-              </div>
+                <div className="field">
+                  <label htmlFor="profile-gender">Giới tính</label>
+                  <select
+                    id="profile-gender"
+                    value={gender}
+                    onChange={(event) =>
+                      setGender(event.target.value as ProfileGender)
+                    }
+                    disabled={submitting}
+                  >
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                  </select>
+                </div>
 
-              <div className="profile-form-actions">
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={submitting || !dirty}
-                >
-                  {submitting ? "Đang lưu..." : "Lưu hồ sơ"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
+                <div className="field">
+                  <label htmlFor="profile-phone">Số điện thoại</label>
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phoneNumber}
+                    onChange={(event) => setPhoneNumber(event.target.value)}
+                    placeholder="Ví dụ: 0912345678"
+                    disabled={submitting}
+                  />
+                  <span className="profile-field-help">
+                    Dùng số điện thoại Zalo của bạn. Chấp nhận dạng 0xxxxxxxxx,
+                    84xxxxxxxxx hoặc +84xxxxxxxxx.
+                  </span>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="profile-week-limit">
+                    Số ca tối đa / tuần
+                  </label>
+                  <input
+                    id="profile-week-limit"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={maxWeek}
+                    onChange={(event) => setMaxWeek(Number(event.target.value))}
+                    disabled={submitting}
+                    required
+                  />
+                  <span className="profile-field-help">
+                    Tài khoản mới mặc định 7 ca/tuần.
+                  </span>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="profile-day-limit">Số ca tối đa / ngày</label>
+                  <input
+                    id="profile-day-limit"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={maxDay}
+                    onChange={(event) => setMaxDay(Number(event.target.value))}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+
+                <div className="profile-form-actions">
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={submitting || !dirty}
+                  >
+                    {submitting ? "Đang lưu..." : "Lưu hồ sơ"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <SelfPasswordForm
+            title="Đổi mật khẩu cá nhân"
+            description="Bạn có thể tự đổi mật khẩu đăng nhập. Mật khẩu hiện tại không thể xem lại và không được lưu trong bảng dữ liệu ứng dụng."
+          />
+        </>
       )}
     </div>
   );

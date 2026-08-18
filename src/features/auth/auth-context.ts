@@ -1,7 +1,7 @@
 import { createContext } from "react";
 import type { User } from "@supabase/supabase-js";
 
-export type AppRole = "ADMIN" | "USER";
+export type AppRole = "OWNER" | "ADMIN" | "USER";
 
 export type AccountStatus = "PENDING" | "ACTIVE" | "INACTIVE";
 

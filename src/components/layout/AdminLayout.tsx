@@ -8,7 +8,7 @@ import { supabase } from "../../lib/supabase";
 export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, signOut } = useAuth();
+  const { user, role, signOut } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [pendingCoverCount, setPendingCoverCount] = useState(0);
   const [coverNotice, setCoverNotice] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export function AdminLayout() {
 
           <div>
             <strong>Shift Scheduler</strong>
-            <span>Admin</span>
+            <span>{role === "OWNER" ? "Owner" : "Admin"}</span>
           </div>
         </div>
 
@@ -147,6 +147,13 @@ export function AdminLayout() {
             <span className="nav-icon">≡</span>
             Nhật ký Admin
           </NavLink>
+
+          {role === "OWNER" && (
+            <NavLink to="/admin/accounts" className={navClass}>
+              <span className="nav-icon">★</span>
+              Tài khoản & bảo mật
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-footer">
@@ -156,7 +163,7 @@ export function AdminLayout() {
             </div>
 
             <div className="sidebar-user-info">
-              <strong>Admin</strong>
+              <strong>{role === "OWNER" ? "Owner" : "Admin"}</strong>
               <span>{user?.email}</span>
             </div>
           </div>
@@ -190,7 +197,9 @@ export function AdminLayout() {
               ☰
             </button>
 
-            <strong>Quản trị hệ thống</strong>
+            <strong>
+              {role === "OWNER" ? "Quản trị Owner" : "Quản trị hệ thống"}
+            </strong>
           </div>
 
           <div className="topbar-actions">

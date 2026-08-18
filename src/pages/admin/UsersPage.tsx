@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { UserForm } from "../../features/users/UserForm.tsx";
 import { UsersTable } from "../../features/users/UsersTable.tsx";
+import { PasswordResetModal } from "../../features/security/PasswordResetModal";
+import { resetManagedAccountPassword } from "../../features/security/security-api";
 import {
   approveUser,
   createUser,
@@ -22,6 +24,7 @@ export function UsersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminUser | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -204,6 +207,29 @@ export function UsersPage() {
     }
   };
 
+  const handleResetPassword = async (password: string) => {
+    if (!passwordTarget) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    try {
+      const email = passwordTarget.email;
+      await resetManagedAccountPassword(passwordTarget.id, password);
+      setPasswordTarget(null);
+      setSuccessMessage(`Đã đặt lại mật khẩu cho "${email}".`);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Không thể đặt lại mật khẩu thành viên.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const isModalOpen = isCreateOpen || selectedUser !== null;
 
   return (
@@ -268,6 +294,11 @@ export function UsersPage() {
           onToggleStatus={handleToggleStatus}
           onApprove={handleApprove}
           onReject={handleReject}
+          onResetPassword={(user) => {
+            setErrorMessage(null);
+            setSuccessMessage(null);
+            setPasswordTarget(user);
+          }}
         />
       )}
 
@@ -331,6 +362,14 @@ export function UsersPage() {
           </div>,
           document.body,
         )}
+
+      <PasswordResetModal
+        key={passwordTarget?.id ?? "admin-user-reset-none"}
+        target={passwordTarget}
+        isSubmitting={isSubmitting}
+        onClose={() => setPasswordTarget(null)}
+        onSubmit={handleResetPassword}
+      />
     </div>
   );
 }
