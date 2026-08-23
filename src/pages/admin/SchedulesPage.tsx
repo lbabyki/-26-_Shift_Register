@@ -10,6 +10,7 @@ import {
   assignUserToShift,
   discardDraftSchedule,
   generateSchedule,
+  getMonthlyWorkloadSummary,
   getScheduleMemberSummary,
   getScheduleOverview,
   listScheduleAssignmentCandidates,
@@ -19,6 +20,7 @@ import {
 } from "../../features/schedules/schedule-api";
 import type {
   AppGender,
+  MonthlyWorkloadSummary,
   ScheduleAssignment,
   ScheduleAssignmentCandidate,
   ScheduleMemberSummary,
@@ -155,28 +157,42 @@ function removeAssignmentFromOverview(
 export function SchedulesPage() {
   const [periods, setPeriods] = useState<SchedulePeriod[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState("");
+
   const [overview, setOverview] = useState<ScheduleOverview | null>(null);
+
   const [memberSummary, setMemberSummary] = useState<ScheduleMemberSummary[]>(
     [],
   );
 
   const [assignmentTarget, setAssignmentTarget] =
     useState<AssignmentTarget | null>(null);
+
   const [candidates, setCandidates] = useState<ScheduleAssignmentCandidate[]>(
     [],
   );
 
+  const [monthlyWorkload, setMonthlyWorkload] = useState<
+    MonthlyWorkloadSummary[]
+  >([]);
+
   const [isLoadingCandidates, setIsLoadingCandidates] = useState(false);
+
   const [candidateError, setCandidateError] = useState<string | null>(null);
+
   const [isLoadingPeriods, setIsLoadingPeriods] = useState(true);
+
   const [isLoadingOverview, setIsLoadingOverview] = useState(true);
+
   const [isWorkflowRunning, setIsWorkflowRunning] = useState(false);
+
   const [pendingShiftId, setPendingShiftId] = useState<string | null>(null);
+
   const [pendingAssignmentId, setPendingAssignmentId] = useState<string | null>(
     null,
   );
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const targetMetShiftCount = useMemo(
@@ -242,6 +258,7 @@ export function SchedulesPage() {
     async function load() {
       try {
         const data = await listSchedulePeriods();
+
         if (!mounted) return;
 
         setPeriods(data);
@@ -264,7 +281,9 @@ export function SchedulesPage() {
             : "Không thể tải dữ liệu xếp lịch.",
         );
       } finally {
-        if (mounted) setIsLoadingPeriods(false);
+        if (mounted) {
+          setIsLoadingPeriods(false);
+        }
       }
     }
 
@@ -284,6 +303,7 @@ export function SchedulesPage() {
     }
 
     let mounted = true;
+
     setIsLoadingOverview(true);
     setMemberSummary([]);
 
@@ -293,17 +313,21 @@ export function SchedulesPage() {
     ])
       .then(([overviewData, memberData]) => {
         if (!mounted) return;
+
         setOverview(overviewData);
         setMemberSummary(memberData);
       })
       .catch((error) => {
         if (!mounted) return;
+
         setErrorMessage(
           error instanceof Error ? error.message : "Không thể tải lịch.",
         );
       })
       .finally(() => {
-        if (mounted) setIsLoadingOverview(false);
+        if (mounted) {
+          setIsLoadingOverview(false);
+        }
       });
 
     return () => {
@@ -318,6 +342,7 @@ export function SchedulesPage() {
       const confirmed = window.confirm(
         "Sinh lại lịch sẽ xóa toàn bộ phân công hiện tại và chạy lại thuật toán. Tiếp tục?",
       );
+
       if (!confirmed) return;
     }
 
@@ -327,7 +352,9 @@ export function SchedulesPage() {
 
     try {
       const result = await generateSchedule(overview.period.id);
+
       await refreshOverview(overview.period.id);
+
       updatePeriodStatusLocal(overview.period.id, "DRAFT");
 
       setSuccessMessage(
@@ -353,6 +380,7 @@ export function SchedulesPage() {
       const confirmed = window.confirm(
         `Hiện còn ${warningShiftCount} ca chưa đạt mục tiêu số người/giới tính. Đây chỉ là cảnh báo. Vẫn duyệt lịch?`,
       );
+
       if (!confirmed) return;
     }
 
@@ -362,13 +390,17 @@ export function SchedulesPage() {
 
     try {
       const result = await approveSchedule(overview.schedule.id);
+
       const approvedAt = new Date().toISOString();
 
       setOverview((current) =>
         current?.schedule
           ? {
               ...current,
-              period: { ...current.period, status: "APPROVED" },
+              period: {
+                ...current.period,
+                status: "APPROVED",
+              },
               schedule: {
                 ...current.schedule,
                 status: "APPROVED",
@@ -379,9 +411,12 @@ export function SchedulesPage() {
       );
 
       updatePeriodStatusLocal(overview.period.id, "APPROVED");
+
       setSuccessMessage(
         (result.warning_shifts ?? warningShiftCount) > 0
-          ? `Đã duyệt lịch với ${result.warning_shifts ?? warningShiftCount} cảnh báo.`
+          ? `Đã duyệt lịch với ${
+              result.warning_shifts ?? warningShiftCount
+            } cảnh báo.`
           : "Đã duyệt lịch.",
       );
     } catch (error) {
@@ -413,6 +448,7 @@ export function SchedulesPage() {
 
     try {
       await publishSchedule(overview.schedule.id);
+
       const publishedAt = new Date().toISOString();
 
       setOverview((current) =>
@@ -434,6 +470,7 @@ export function SchedulesPage() {
       );
 
       updatePeriodStatusLocal(overview.period.id, "PUBLISHED", publishedAt);
+
       setSuccessMessage(
         "Đã publish lịch. Bạn vẫn có thể chỉnh phân công trực tiếp trên bảng.",
       );
@@ -452,6 +489,7 @@ export function SchedulesPage() {
     const confirmed = window.confirm(
       "Hủy lịch nháp và đưa kỳ về trạng thái đã đóng đăng ký? Toàn bộ phân công hiện tại sẽ bị xóa.",
     );
+
     if (!confirmed) return;
 
     setIsWorkflowRunning(true);
@@ -465,7 +503,10 @@ export function SchedulesPage() {
         current
           ? {
               ...current,
-              period: { ...current.period, status: "REGISTRATION_CLOSED" },
+              period: {
+                ...current.period,
+                status: "REGISTRATION_CLOSED",
+              },
               schedule: null,
               shifts: current.shifts.map((shift) => ({
                 ...shift,
@@ -479,6 +520,7 @@ export function SchedulesPage() {
       );
 
       updatePeriodStatusLocal(overview.period.id, "REGISTRATION_CLOSED");
+
       setSuccessMessage("Đã hủy lịch nháp.");
     } catch (error) {
       setErrorMessage(
@@ -491,20 +533,33 @@ export function SchedulesPage() {
 
   const openAssignmentPicker = useCallback(
     async (shift: ScheduleShiftOverview, preferredGender: AppGender | null) => {
-      if (!overview?.schedule || !editable) return;
+      if (!overview?.schedule || !editable) {
+        return;
+      }
 
-      setAssignmentTarget({ shift, preferredGender });
+      setAssignmentTarget({
+        shift,
+        preferredGender,
+      });
+
       setCandidates([]);
+      setMonthlyWorkload([]);
       setCandidateError(null);
       setIsLoadingCandidates(true);
 
       try {
-        const data = await listScheduleAssignmentCandidates(
-          overview.schedule.id,
-          shift.id,
-          preferredGender,
-        );
-        setCandidates(data);
+        const [candidateData, workloadData] = await Promise.all([
+          listScheduleAssignmentCandidates(
+            overview.schedule.id,
+            shift.id,
+            preferredGender,
+          ),
+
+          getMonthlyWorkloadSummary(shift.shift_date, overview.period.id),
+        ]);
+
+        setCandidates(candidateData);
+        setMonthlyWorkload(workloadData);
       } catch (error) {
         setCandidateError(
           error instanceof Error
@@ -515,14 +570,17 @@ export function SchedulesPage() {
         setIsLoadingCandidates(false);
       }
     },
-    [editable, overview?.schedule],
+    [editable, overview?.period.id, overview?.schedule],
   );
 
   const handleAssignCandidate = useCallback(
     async (candidate: ScheduleAssignmentCandidate) => {
-      if (!assignmentTarget || !overview?.schedule) return;
+      if (!assignmentTarget || !overview?.schedule) {
+        return;
+      }
 
       setPendingShiftId(assignmentTarget.shift.id);
+
       setCandidateError(null);
 
       try {
@@ -556,6 +614,7 @@ export function SchedulesPage() {
           const existingIndex = current.findIndex(
             (item) => item.id === candidate.id,
           );
+
           const nextMember: ScheduleMemberSummary = {
             id: candidate.id,
             full_name: candidate.full_name,
@@ -566,15 +625,24 @@ export function SchedulesPage() {
             registered_shift_count: candidate.available_shift_count,
           };
 
-          if (existingIndex < 0) return [...current, nextMember];
+          if (existingIndex < 0) {
+            return [...current, nextMember];
+          }
 
           return current.map((item) =>
-            item.id === candidate.id ? { ...item, ...nextMember } : item,
+            item.id === candidate.id
+              ? {
+                  ...item,
+                  ...nextMember,
+                }
+              : item,
           );
         });
 
         setAssignmentTarget(null);
         setCandidates([]);
+        setMonthlyWorkload([]);
+
         setSuccessMessage(
           overview.schedule.status === "PUBLISHED"
             ? `Đã cập nhật lịch đã publish: ${candidate.display_name} được phân vào ${assignmentTarget.shift.name}.`
@@ -595,19 +663,24 @@ export function SchedulesPage() {
 
   const handleRemoveAssignment = useCallback(
     async (assignment: ScheduleAssignment) => {
-      if (!overview?.schedule || !editable) return;
+      if (!overview?.schedule || !editable) {
+        return;
+      }
 
       const confirmed = window.confirm(
         `Gỡ ${assignment.full_name?.trim() || assignment.email} khỏi ca này?`,
       );
+
       if (!confirmed) return;
 
       setPendingAssignmentId(assignment.id);
+
       setErrorMessage(null);
       setSuccessMessage(null);
 
       try {
         await removeScheduleAssignment(assignment.id);
+
         setOverview((current) =>
           current
             ? removeAssignmentFromOverview(current, assignment.id)
@@ -635,7 +708,9 @@ export function SchedulesPage() {
       <div className="page-header schedule-page-header">
         <div>
           <p className="page-kicker">Lịch làm</p>
+
           <h1>Xếp lịch</h1>
+
           <p>
             Xếp lịch theo bảng tuần. Mục tiêu số người/giới tính là cảnh báo
             mềm; Admin có thể tinh chỉnh lịch mà không reload toàn bộ bảng.
@@ -658,17 +733,20 @@ export function SchedulesPage() {
       <section className="schedule-period-toolbar">
         <div>
           <h2>Kỳ xếp lịch</h2>
+
           <p>Chọn kỳ cần theo dõi hoặc điều chỉnh.</p>
         </div>
 
         <div className="schedule-period-select">
           <label htmlFor="schedule-period">Kỳ</label>
+
           <select
             id="schedule-period"
             value={selectedPeriodId}
             onChange={(event) => {
               setErrorMessage(null);
               setSuccessMessage(null);
+
               setSelectedPeriodId(event.target.value);
             }}
             disabled={isLoadingPeriods || periods.length === 0}
@@ -686,13 +764,16 @@ export function SchedulesPage() {
         <section className="content-card">
           <div className="loading-copy">
             <h2>Đang tải bảng xếp lịch</h2>
+
             <div className="loading-bar" />
           </div>
         </section>
       ) : !overview ? (
         <section className="content-card empty-state">
           <h2>Chưa có kỳ xếp lịch</h2>
+
           <p>Tạo kỳ xếp ca trước để bắt đầu.</p>
+
           <Link to="/admin/periods" className="primary-button">
             Đi tới Kỳ xếp ca
           </Link>
@@ -709,6 +790,7 @@ export function SchedulesPage() {
                 </span>
 
                 <h2>{overview.period.name}</h2>
+
                 <p>
                   {formatDateRange(
                     overview.period.start_date,
@@ -786,12 +868,14 @@ export function SchedulesPage() {
                   {formatDateTime(overview.period.registration_deadline)}
                 </strong>
               </span>
+
               <span>
                 Sinh lịch{" "}
                 <strong>
                   {formatDateTime(overview.schedule?.generated_at ?? null)}
                 </strong>
               </span>
+
               <span>
                 Publish{" "}
                 <strong>{formatDateTime(overview.period.published_at)}</strong>
@@ -802,6 +886,7 @@ export function SchedulesPage() {
           {overview.period.status === "PUBLISHED" && (
             <div className="schedule-auto-info-card">
               <strong>Đang chỉnh lịch đã publish.</strong>
+
               <span>
                 Phân hoặc gỡ nhân viên ở bảng bên dưới sẽ cập nhật lịch chính
                 thức ngay. Không cần chuyển lại DRAFT và không cần publish lại.
@@ -812,24 +897,30 @@ export function SchedulesPage() {
           <div className="stats-grid schedule-stats-grid">
             <div className="stat-card">
               <div className="stat-icon">◫</div>
+
               <div>
                 <span>Số ca</span>
+
                 <strong>{overview.shift_count}</strong>
               </div>
             </div>
 
             <div className="stat-card">
               <div className="stat-icon">♙</div>
+
               <div>
                 <span>Người đã đăng ký</span>
+
                 <strong>{overview.registered_users}</strong>
               </div>
             </div>
 
             <div className="stat-card">
               <div className="stat-icon">✓</div>
+
               <div>
                 <span>Ca đạt mục tiêu</span>
+
                 <strong>
                   {targetMetShiftCount}/{overview.shift_count}
                 </strong>
@@ -838,16 +929,20 @@ export function SchedulesPage() {
 
             <div className="stat-card">
               <div className="stat-icon">!</div>
+
               <div>
                 <span>Ca cần lưu ý</span>
+
                 <strong>{warningShiftCount}</strong>
               </div>
             </div>
 
             <div className="stat-card">
               <div className="stat-icon">▦</div>
+
               <div>
                 <span>Lượt phân công</span>
+
                 <strong>{totalAssignments}</strong>
               </div>
             </div>
@@ -856,6 +951,7 @@ export function SchedulesPage() {
           {warningShiftCount > 0 && (
             <div className="schedule-warning-card">
               <strong>Có {warningShiftCount} ca chưa đạt mục tiêu.</strong>
+
               <span>
                 Đây chỉ là cảnh báo. Lịch vẫn được duyệt/publish; Admin có thể
                 để ca chỉ có 1 người hoặc chưa đủ tỷ lệ nam/nữ nếu thực tế cần.
@@ -866,7 +962,9 @@ export function SchedulesPage() {
           {overview.shifts.length === 0 ? (
             <section className="content-card empty-state">
               <h3>Kỳ này chưa có ca làm</h3>
+
               <p>Hãy tạo ca trước khi xếp lịch.</p>
+
               <Link className="primary-button" to="/admin/shifts">
                 Đi tới Ca làm
               </Link>
@@ -876,6 +974,7 @@ export function SchedulesPage() {
               <div className="schedule-export-toolbar">
                 <div>
                   <h3>Xuất lịch gửi nhóm</h3>
+
                   <p>
                     Xuất ảnh dạng bảng theo từng ca, gồm thứ, ngày tháng và tên
                     nhân viên trong mỗi ô.
@@ -908,13 +1007,18 @@ export function SchedulesPage() {
           shift={assignmentTarget.shift}
           preferredGender={assignmentTarget.preferredGender}
           candidates={candidates}
+          monthlyWorkload={monthlyWorkload}
           isLoading={isLoadingCandidates}
           isSubmitting={pendingShiftId === assignmentTarget.shift.id}
           errorMessage={candidateError}
           onClose={() => {
-            if (pendingShiftId) return;
+            if (pendingShiftId) {
+              return;
+            }
+
             setAssignmentTarget(null);
             setCandidates([]);
+            setMonthlyWorkload([]);
             setCandidateError(null);
           }}
           onAssign={handleAssignCandidate}
