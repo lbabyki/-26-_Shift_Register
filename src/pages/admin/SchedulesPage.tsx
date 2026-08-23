@@ -2,15 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { AssignmentPickerModal } from "../../features/schedules/AssignmentPickerModal";
+import { ScheduleImageExportButton } from "../../features/schedules/ScheduleImageExportButton";
 import { ScheduleMemberSummaryTable } from "../../features/schedules/ScheduleMemberSummaryTable";
+import { ScheduleRegistrationOverview } from "../../features/schedules/ScheduleRegistrationOverview";
+import { WeekendWorkloadPanel } from "../../features/schedules/WeekendWorkloadPanel";
 import { ScheduleSpreadsheet } from "../../features/schedules/ScheduleSpreadsheet";
 import {
   approveSchedule,
   assignUserToShift,
   discardDraftSchedule,
   generateSchedule,
+  getMonthlyWorkloadSummary,
   getScheduleMemberSummary,
   getScheduleOverview,
+  getScheduleRegistrationOverview,
   listScheduleAssignmentCandidates,
   listSchedulePeriods,
   publishSchedule,
@@ -18,11 +23,13 @@ import {
 } from "../../features/schedules/schedule-api";
 import type {
   AppGender,
+  MonthlyWorkloadSummary,
   ScheduleAssignment,
   ScheduleAssignmentCandidate,
   ScheduleMemberSummary,
   ScheduleOverview,
   SchedulePeriod,
+  ScheduleRegistrationMember,
   ScheduleShiftOverview,
 } from "../../features/schedules/types";
 
@@ -89,6 +96,8 @@ type AssignmentTarget = {
   shift: ScheduleShiftOverview;
   preferredGender: AppGender | null;
 };
+
+type SchedulePageTab = "schedule" | "registrations" | "weekend";
 
 function addAssignmentToOverview(
   overview: ScheduleOverview,
@@ -158,6 +167,17 @@ export function SchedulesPage() {
   const [memberSummary, setMemberSummary] = useState<ScheduleMemberSummary[]>(
     [],
   );
+  const [activeTab, setActiveTab] = useState<SchedulePageTab>("schedule");
+  const [registrationMembers, setRegistrationMembers] = useState<
+    ScheduleRegistrationMember[]
+  >([]);
+  const [monthlyWorkload, setMonthlyWorkload] = useState<
+    MonthlyWorkloadSummary[]
+  >([]);
+  const [monthlyReference, setMonthlyReference] = useState("");
+  const [isLoadingRegistrations, setIsLoadingRegistrations] = useState(false);
+  const [isLoadingMonthlyWorkload, setIsLoadingMonthlyWorkload] =
+    useState(false);
 
   const [assignmentTarget, setAssignmentTarget] =
     useState<AssignmentTarget | null>(null);
@@ -178,6 +198,11 @@ export function SchedulesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const selectedPeriod = useMemo(
+    () => periods.find((period) => period.id === selectedPeriodId) ?? null,
+    [periods, selectedPeriodId],
+  );
+
   const targetMetShiftCount = useMemo(
     () => overview?.shifts.filter(isShiftAtTarget).length ?? 0,
     [overview?.shifts],
@@ -195,6 +220,20 @@ export function SchedulesPage() {
         (total, shift) => total + shift.assigned_total,
         0,
       ) ?? 0,
+    [overview?.shifts],
+  );
+
+  const missingSundayMemberCount = useMemo(
+    () => monthlyWorkload.filter((member) => !member.sunday_target_met).length,
+    [monthlyWorkload],
+  );
+
+  const weekendNoRegistrationShiftCount = useMemo(
+    () =>
+      overview?.shifts.filter((shift) => {
+        const day = parseDateOnly(shift.shift_date).getDay();
+        return (day === 0 || day === 6) && shift.registered_total === 0;
+      }).length ?? 0,
     [overview?.shifts],
   );
 
@@ -234,6 +273,31 @@ export function SchedulesPage() {
       setIsLoadingOverview(false);
     }
   }, []);
+
+  const refreshMonthlyWorkload = useCallback(async () => {
+    if (!selectedPeriodId || !monthlyReference) {
+      setMonthlyWorkload([]);
+      return;
+    }
+
+    setIsLoadingMonthlyWorkload(true);
+
+    try {
+      const data = await getMonthlyWorkloadSummary(
+        `${monthlyReference}-01`,
+        selectedPeriodId,
+      );
+      setMonthlyWorkload(data);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Không thể tải dữ liệu cân bằng cuối tuần.",
+      );
+    } finally {
+      setIsLoadingMonthlyWorkload(false);
+    }
+  }, [monthlyReference, selectedPeriodId]);
 
   useEffect(() => {
     let mounted = true;
@@ -275,9 +339,51 @@ export function SchedulesPage() {
   }, []);
 
   useEffect(() => {
+    if (!selectedPeriod) {
+      setMonthlyReference("");
+      return;
+    }
+
+    setMonthlyReference(selectedPeriod.start_date.slice(0, 7));
+  }, [selectedPeriod?.id, selectedPeriod?.start_date]);
+
+  useEffect(() => {
+    void refreshMonthlyWorkload();
+  }, [refreshMonthlyWorkload]);
+
+  useEffect(() => {
+    if (activeTab !== "registrations" || !selectedPeriodId) return;
+
+    let mounted = true;
+    setIsLoadingRegistrations(true);
+
+    getScheduleRegistrationOverview(selectedPeriodId)
+      .then((data) => {
+        if (mounted) setRegistrationMembers(data);
+      })
+      .catch((error) => {
+        if (!mounted) return;
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Không thể tải chi tiết đăng ký ca.",
+        );
+      })
+      .finally(() => {
+        if (mounted) setIsLoadingRegistrations(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, selectedPeriodId]);
+
+  useEffect(() => {
     if (!selectedPeriodId) {
       setOverview(null);
       setMemberSummary([]);
+      setRegistrationMembers([]);
+      setMonthlyWorkload([]);
       setIsLoadingOverview(false);
       return;
     }
@@ -327,6 +433,7 @@ export function SchedulesPage() {
     try {
       const result = await generateSchedule(overview.period.id);
       await refreshOverview(overview.period.id);
+      await refreshMonthlyWorkload();
       updatePeriodStatusLocal(overview.period.id, "DRAFT");
 
       setSuccessMessage(
@@ -343,7 +450,12 @@ export function SchedulesPage() {
     } finally {
       setIsWorkflowRunning(false);
     }
-  }, [overview, refreshOverview, updatePeriodStatusLocal]);
+  }, [
+    overview,
+    refreshMonthlyWorkload,
+    refreshOverview,
+    updatePeriodStatusLocal,
+  ]);
 
   const handleApprove = useCallback(async () => {
     if (!overview?.schedule) return;
@@ -478,6 +590,7 @@ export function SchedulesPage() {
       );
 
       updatePeriodStatusLocal(overview.period.id, "REGISTRATION_CLOSED");
+      await refreshMonthlyWorkload();
       setSuccessMessage("Đã hủy lịch nháp.");
     } catch (error) {
       setErrorMessage(
@@ -486,7 +599,7 @@ export function SchedulesPage() {
     } finally {
       setIsWorkflowRunning(false);
     }
-  }, [overview, updatePeriodStatusLocal]);
+  }, [overview, refreshMonthlyWorkload, updatePeriodStatusLocal]);
 
   const openAssignmentPicker = useCallback(
     async (shift: ScheduleShiftOverview, preferredGender: AppGender | null) => {
@@ -572,6 +685,7 @@ export function SchedulesPage() {
           );
         });
 
+        await refreshMonthlyWorkload();
         setAssignmentTarget(null);
         setCandidates([]);
         setSuccessMessage(
@@ -589,7 +703,7 @@ export function SchedulesPage() {
         setPendingShiftId(null);
       }
     },
-    [assignmentTarget, overview?.schedule],
+    [assignmentTarget, overview?.schedule, refreshMonthlyWorkload],
   );
 
   const handleRemoveAssignment = useCallback(
@@ -612,6 +726,7 @@ export function SchedulesPage() {
             ? removeAssignmentFromOverview(current, assignment.id)
             : current,
         );
+        await refreshMonthlyWorkload();
 
         setSuccessMessage(
           overview.schedule.status === "PUBLISHED"
@@ -626,7 +741,7 @@ export function SchedulesPage() {
         setPendingAssignmentId(null);
       }
     },
-    [editable, overview?.schedule],
+    [editable, overview?.schedule, refreshMonthlyWorkload],
   );
 
   return (
@@ -681,6 +796,30 @@ export function SchedulesPage() {
         </div>
       </section>
 
+      <nav className="admin-section-tabs" aria-label="Nội dung xếp lịch">
+        <button
+          type="button"
+          className={activeTab === "schedule" ? "active" : ""}
+          onClick={() => setActiveTab("schedule")}
+        >
+          Bảng xếp lịch
+        </button>
+        <button
+          type="button"
+          className={activeTab === "registrations" ? "active" : ""}
+          onClick={() => setActiveTab("registrations")}
+        >
+          Đăng ký ca
+        </button>
+        <button
+          type="button"
+          className={activeTab === "weekend" ? "active" : ""}
+          onClick={() => setActiveTab("weekend")}
+        >
+          Cân bằng cuối tuần
+        </button>
+      </nav>
+
       {isLoadingPeriods || isLoadingOverview ? (
         <section className="content-card">
           <div className="loading-copy">
@@ -698,194 +837,245 @@ export function SchedulesPage() {
         </section>
       ) : (
         <>
-          <section className="schedule-workflow-card">
-            <div className="schedule-workflow-main">
-              <div>
-                <span
-                  className={`schedule-status status-${overview.period.status.toLowerCase()}`}
-                >
-                  {getPeriodStatusLabel(overview.period.status)}
-                </span>
-
-                <h2>{overview.period.name}</h2>
-                <p>
-                  {formatDateRange(
-                    overview.period.start_date,
-                    overview.period.end_date,
-                  )}
-                </p>
-              </div>
-
-              <div className="schedule-workflow-actions">
-                {overview.period.status === "OPEN" && (
-                  <Link className="secondary-button" to="/admin/periods">
-                    Đóng đăng ký ngay
-                  </Link>
-                )}
-
-                {overview.period.status === "REGISTRATION_CLOSED" && (
-                  <button
-                    type="button"
-                    className="primary-button"
-                    disabled={isWorkflowRunning || overview.shift_count === 0}
-                    onClick={() => void handleGenerate()}
-                  >
-                    {isWorkflowRunning ? "Đang sinh..." : "Thử sinh lịch"}
-                  </button>
-                )}
-
-                {overview.period.status === "DRAFT" && (
-                  <>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      disabled={isWorkflowRunning}
-                      onClick={() => void handleGenerate()}
-                    >
-                      Sinh lại tự động
-                    </button>
-
-                    <button
-                      type="button"
-                      className="ghost-button danger"
-                      disabled={isWorkflowRunning}
-                      onClick={() => void handleDiscard()}
-                    >
-                      Hủy lịch nháp
-                    </button>
-
-                    <button
-                      type="button"
-                      className="primary-button"
-                      disabled={isWorkflowRunning}
-                      onClick={() => void handleApprove()}
-                    >
-                      Duyệt lịch
-                    </button>
-                  </>
-                )}
-
-                {overview.period.status === "APPROVED" && (
-                  <button
-                    type="button"
-                    className="primary-button"
-                    disabled={isWorkflowRunning}
-                    onClick={() => void handlePublish()}
-                  >
-                    Publish lịch
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="schedule-workflow-meta">
-              <span>
-                Deadline{" "}
-                <strong>
-                  {formatDateTime(overview.period.registration_deadline)}
-                </strong>
-              </span>
-              <span>
-                Sinh lịch{" "}
-                <strong>
-                  {formatDateTime(overview.schedule?.generated_at ?? null)}
-                </strong>
-              </span>
-              <span>
-                Publish{" "}
-                <strong>{formatDateTime(overview.period.published_at)}</strong>
-              </span>
-            </div>
-          </section>
-
-          {overview.period.status === "PUBLISHED" && (
-            <div className="schedule-auto-info-card">
-              <strong>Đang chỉnh lịch đã publish.</strong>
-              <span>
-                Phân hoặc gỡ nhân viên ở bảng bên dưới sẽ cập nhật lịch chính
-                thức ngay. Không cần chuyển lại DRAFT và không cần publish lại.
-              </span>
-            </div>
-          )}
-
-          <div className="stats-grid schedule-stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon">◫</div>
-              <div>
-                <span>Số ca</span>
-                <strong>{overview.shift_count}</strong>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon">♙</div>
-              <div>
-                <span>Người đã đăng ký</span>
-                <strong>{overview.registered_users}</strong>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon">✓</div>
-              <div>
-                <span>Ca đạt mục tiêu</span>
-                <strong>
-                  {targetMetShiftCount}/{overview.shift_count}
-                </strong>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon">!</div>
-              <div>
-                <span>Ca cần lưu ý</span>
-                <strong>{warningShiftCount}</strong>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon">▦</div>
-              <div>
-                <span>Lượt phân công</span>
-                <strong>{totalAssignments}</strong>
-              </div>
-            </div>
-          </div>
-
-          {warningShiftCount > 0 && (
-            <div className="schedule-warning-card">
-              <strong>Có {warningShiftCount} ca chưa đạt mục tiêu.</strong>
-              <span>
-                Đây chỉ là cảnh báo. Lịch vẫn được duyệt/publish; Admin có thể
-                để ca chỉ có 1 người hoặc chưa đủ tỷ lệ nam/nữ nếu thực tế cần.
-              </span>
-            </div>
-          )}
-
-          {overview.shifts.length === 0 ? (
-            <section className="content-card empty-state">
-              <h3>Kỳ này chưa có ca làm</h3>
-              <p>Hãy tạo ca trước khi xếp lịch.</p>
-              <Link className="primary-button" to="/admin/shifts">
-                Đi tới Ca làm
-              </Link>
-            </section>
-          ) : (
+          {activeTab === "schedule" && (
             <>
-              <ScheduleSpreadsheet
-                overview={overview}
-                editable={Boolean(editable)}
-                pendingShiftId={pendingShiftId}
-                pendingAssignmentId={pendingAssignmentId}
-                onAssign={openAssignmentPicker}
-                onRemove={handleRemoveAssignment}
-              />
+              <section className="schedule-workflow-card">
+                <div className="schedule-workflow-main">
+                  <div>
+                    <span
+                      className={`schedule-status status-${overview.period.status.toLowerCase()}`}
+                    >
+                      {getPeriodStatusLabel(overview.period.status)}
+                    </span>
 
-              <ScheduleMemberSummaryTable
-                overview={overview}
-                members={memberSummary}
-              />
+                    <h2>{overview.period.name}</h2>
+                    <p>
+                      {formatDateRange(
+                        overview.period.start_date,
+                        overview.period.end_date,
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="schedule-workflow-actions">
+                    {overview.period.status === "OPEN" && (
+                      <Link className="secondary-button" to="/admin/periods">
+                        Đóng đăng ký ngay
+                      </Link>
+                    )}
+
+                    {overview.period.status === "REGISTRATION_CLOSED" && (
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={
+                          isWorkflowRunning || overview.shift_count === 0
+                        }
+                        onClick={() => void handleGenerate()}
+                      >
+                        {isWorkflowRunning ? "Đang sinh..." : "Thử sinh lịch"}
+                      </button>
+                    )}
+
+                    {overview.period.status === "DRAFT" && (
+                      <>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={isWorkflowRunning}
+                          onClick={() => void handleGenerate()}
+                        >
+                          Sinh lại tự động
+                        </button>
+
+                        <button
+                          type="button"
+                          className="ghost-button danger"
+                          disabled={isWorkflowRunning}
+                          onClick={() => void handleDiscard()}
+                        >
+                          Hủy lịch nháp
+                        </button>
+
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={isWorkflowRunning}
+                          onClick={() => void handleApprove()}
+                        >
+                          Duyệt lịch
+                        </button>
+                      </>
+                    )}
+
+                    {overview.period.status === "APPROVED" && (
+                      <button
+                        type="button"
+                        className="primary-button"
+                        disabled={isWorkflowRunning}
+                        onClick={() => void handlePublish()}
+                      >
+                        Publish lịch
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="schedule-workflow-meta">
+                  <span>
+                    Deadline{" "}
+                    <strong>
+                      {formatDateTime(overview.period.registration_deadline)}
+                    </strong>
+                  </span>
+                  <span>
+                    Sinh lịch{" "}
+                    <strong>
+                      {formatDateTime(overview.schedule?.generated_at ?? null)}
+                    </strong>
+                  </span>
+                  <span>
+                    Publish{" "}
+                    <strong>
+                      {formatDateTime(overview.period.published_at)}
+                    </strong>
+                  </span>
+                </div>
+              </section>
+
+              {overview.period.status === "PUBLISHED" && (
+                <div className="schedule-auto-info-card">
+                  <strong>Đang chỉnh lịch đã publish.</strong>
+                  <span>
+                    Phân hoặc gỡ nhân viên ở bảng bên dưới sẽ cập nhật lịch
+                    chính thức ngay. Không cần chuyển lại DRAFT và không cần
+                    publish lại.
+                  </span>
+                </div>
+              )}
+
+              <div className="stats-grid schedule-stats-grid">
+                <div className="stat-card">
+                  <div className="stat-icon">◫</div>
+                  <div>
+                    <span>Số ca</span>
+                    <strong>{overview.shift_count}</strong>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon">♙</div>
+                  <div>
+                    <span>Người đã đăng ký</span>
+                    <strong>{overview.registered_users}</strong>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon">✓</div>
+                  <div>
+                    <span>Ca đạt mục tiêu</span>
+                    <strong>
+                      {targetMetShiftCount}/{overview.shift_count}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon">!</div>
+                  <div>
+                    <span>Ca cần lưu ý</span>
+                    <strong>{warningShiftCount}</strong>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon">▦</div>
+                  <div>
+                    <span>Lượt phân công</span>
+                    <strong>{totalAssignments}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {warningShiftCount > 0 && (
+                <div className="schedule-warning-card">
+                  <strong>Có {warningShiftCount} ca chưa đạt mục tiêu.</strong>
+                  <span>
+                    Đây chỉ là cảnh báo. Lịch vẫn được duyệt/publish; Admin có
+                    thể để ca chỉ có 1 người hoặc chưa đủ tỷ lệ nam/nữ nếu thực
+                    tế cần.
+                  </span>
+                </div>
+              )}
+
+              {(missingSundayMemberCount > 0 ||
+                weekendNoRegistrationShiftCount > 0) && (
+                <div className="schedule-weekend-reminder">
+                  <div>
+                    <strong>Cần lưu ý cân bằng cuối tuần</strong>
+                    <span>
+                      {missingSundayMemberCount} nhân viên chưa có Chủ nhật
+                      trong tháng · {weekendNoRegistrationShiftCount} ca T7/CN
+                      của kỳ không có người đăng ký.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => setActiveTab("weekend")}
+                  >
+                    Xem cân bằng
+                  </button>
+                </div>
+              )}
+
+              {overview.shifts.length === 0 ? (
+                <section className="content-card empty-state">
+                  <h3>Kỳ này chưa có ca làm</h3>
+                  <p>Hãy tạo ca trước khi xếp lịch.</p>
+                  <Link className="primary-button" to="/admin/shifts">
+                    Đi tới Ca làm
+                  </Link>
+                </section>
+              ) : (
+                <>
+                  <ScheduleSpreadsheet
+                    overview={overview}
+                    editable={Boolean(editable)}
+                    pendingShiftId={pendingShiftId}
+                    pendingAssignmentId={pendingAssignmentId}
+                    onAssign={openAssignmentPicker}
+                    onRemove={handleRemoveAssignment}
+                    headerActions={
+                      <ScheduleImageExportButton overview={overview} />
+                    }
+                  />
+
+                  <ScheduleMemberSummaryTable
+                    overview={overview}
+                    members={memberSummary}
+                  />
+                </>
+              )}
             </>
+          )}
+
+          {activeTab === "registrations" && (
+            <ScheduleRegistrationOverview
+              members={registrationMembers}
+              isLoading={isLoadingRegistrations}
+            />
+          )}
+
+          {activeTab === "weekend" && (
+            <WeekendWorkloadPanel
+              month={monthlyReference}
+              members={monthlyWorkload}
+              overview={overview}
+              isLoading={isLoadingMonthlyWorkload}
+              onMonthChange={setMonthlyReference}
+            />
           )}
         </>
       )}
@@ -895,6 +1085,7 @@ export function SchedulesPage() {
           shift={assignmentTarget.shift}
           preferredGender={assignmentTarget.preferredGender}
           candidates={candidates}
+          monthlyWorkload={monthlyWorkload}
           isLoading={isLoadingCandidates}
           isSubmitting={pendingShiftId === assignmentTarget.shift.id}
           errorMessage={candidateError}

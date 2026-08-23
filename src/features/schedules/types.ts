@@ -111,6 +111,40 @@ export type ScheduleMemberSummary = {
   registered_shift_count: number;
 };
 
+export type ScheduleRegisteredShift = {
+  shift_id: string;
+  shift_date: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  assigned: boolean;
+};
+
+export type ScheduleRegistrationMember = {
+  id: string;
+  full_name: string | null;
+  email: string;
+  gender: AppGender | null;
+  submitted_at: string;
+  registered_shifts: ScheduleRegisteredShift[];
+};
+
+export type MonthlyWorkloadSummary = {
+  id: string;
+  full_name: string | null;
+  email: string;
+  gender: AppGender | null;
+  sunday_days: number;
+  saturday_days: number;
+  weekday_days: number;
+  completed_sunday_days: number;
+  completed_saturday_days: number;
+  weighted_score: number;
+  sunday_target_met: boolean;
+  registered_sunday_shifts: number;
+  registered_saturday_shifts: number;
+};
+
 export type ScheduleSlotRequirement = AppGender | null;
 
 export type MyPublishedShift = {

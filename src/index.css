@@ -5145,3 +5145,57 @@ a {
   background: rgba(37, 99, 235, 0.06);
   color: #2563eb;
 }
+
+/* =========================================================
+   ADMIN SECTION TABS
+   ========================================================= */
+
+.admin-section-tabs {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px 0 18px;
+  padding: 5px;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.admin-section-tabs button {
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-section-tabs button:hover {
+  color: #334155;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.admin-section-tabs button.active {
+  background: #fff;
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 760px) {
+  .admin-section-tabs {
+    width: 100%;
+    margin-bottom: 14px;
+  }
+
+  .admin-section-tabs button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
+}

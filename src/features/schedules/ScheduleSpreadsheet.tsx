@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import type { ReactNode } from "react";
 
 import type {
   AppGender,
@@ -17,6 +18,7 @@ type ScheduleSpreadsheetProps = {
     preferredGender: AppGender | null,
   ) => void;
   onRemove: (assignment: ScheduleAssignment) => Promise<void>;
+  headerActions?: ReactNode;
 };
 
 type GridSlot = {
@@ -398,6 +400,7 @@ export const ScheduleSpreadsheet = memo(function ScheduleSpreadsheet({
   pendingAssignmentId,
   onAssign,
   onRemove,
+  headerActions,
 }: ScheduleSpreadsheetProps) {
   const dates = useMemo(
     () => buildDateRange(overview.period.start_date, overview.period.end_date),
@@ -440,16 +443,19 @@ export const ScheduleSpreadsheet = memo(function ScheduleSpreadsheet({
           </p>
         </div>
 
-        <div className="schedule-sheet-legend">
-          <span>
-            <i className="legend-dot male" /> Ưu tiên Nam
-          </span>
-          <span>
-            <i className="legend-dot female" /> Ưu tiên Nữ
-          </span>
-          <span>
-            <i className="legend-dot flexible" /> Linh hoạt
-          </span>
+        <div className="schedule-sheet-heading-actions">
+          <div className="schedule-sheet-legend">
+            <span>
+              <i className="legend-dot male" /> Ưu tiên Nam
+            </span>
+            <span>
+              <i className="legend-dot female" /> Ưu tiên Nữ
+            </span>
+            <span>
+              <i className="legend-dot flexible" /> Linh hoạt
+            </span>
+          </div>
+          {headerActions}
         </div>
       </div>
 

@@ -69,6 +69,8 @@ function sortShifts(items: Shift[]) {
   });
 }
 
+type ShiftPageTab = "period" | "automation";
+
 function sortConfigs(items: ShiftAutomationConfig[]) {
   return [...items].sort((a, b) => {
     if (a.sort_order !== b.sort_order) {
@@ -80,6 +82,7 @@ function sortConfigs(items: ShiftAutomationConfig[]) {
 }
 
 export function ShiftsPage() {
+  const [activeTab, setActiveTab] = useState<ShiftPageTab>("period");
   const [periods, setPeriods] = useState<SchedulingPeriod[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState("");
   const [shifts, setShifts] = useState<Shift[]>([]);
@@ -543,35 +546,37 @@ export function ShiftsPage() {
         </div>
 
         <div className="shift-header-actions">
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              setSelectedAutomationConfig(null);
-              setIsCreateAutomationOpen(true);
-              setErrorMessage(null);
-              setSuccessMessage(null);
-            }}
-          >
-            + Thêm cấu hình
-          </button>
+          {activeTab === "automation" ? (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setSelectedAutomationConfig(null);
+                setIsCreateAutomationOpen(true);
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+            >
+              + Thêm cấu hình
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="primary-button add-shift-button"
+              disabled={!canCreateShift}
+              onClick={() => {
+                if (!canCreateShift) return;
 
-          <button
-            type="button"
-            className="primary-button add-shift-button"
-            disabled={!canCreateShift}
-            onClick={() => {
-              if (!canCreateShift) return;
-
-              setSelectedShift(null);
-              setIsCreateShiftOpen(true);
-              setErrorMessage(null);
-              setSuccessMessage(null);
-            }}
-          >
-            <span className="button-plus">+</span>
-            Thêm ca
-          </button>
+                setSelectedShift(null);
+                setIsCreateShiftOpen(true);
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+            >
+              <span className="button-plus">+</span>
+              Thêm ca
+            </button>
+          )}
         </div>
       </div>
 
@@ -587,157 +592,184 @@ export function ShiftsPage() {
         </div>
       )}
 
-      <section className="shift-automation-overview">
-        <div>
-          <p className="page-kicker">Automation</p>
-          <h2>Tự động tạo ca</h2>
-          <p>
-            Kỳ mới sẽ tự nhận các loại ca đang bật. Có thể chạy lại cho kỳ OPEN
-            mới nhất để tạo các ca còn thiếu.
-          </p>
-        </div>
+      <nav className="admin-section-tabs" aria-label="Nội dung ca làm">
+        <button
+          type="button"
+          className={activeTab === "period" ? "active" : ""}
+          onClick={() => setActiveTab("period")}
+        >
+          Ca theo kỳ
+        </button>
+        <button
+          type="button"
+          className={activeTab === "automation" ? "active" : ""}
+          onClick={() => setActiveTab("automation")}
+        >
+          Cấu hình ca tự động
+        </button>
+      </nav>
 
-        <div className="shift-automation-overview-actions">
-          <div className="shift-automation-target">
-            <span>Kỳ mục tiêu</span>
-            <strong>{latestOpenPeriod?.name ?? "Không có kỳ OPEN"}</strong>
-          </div>
+      {activeTab === "automation" && (
+        <>
+          <section className="shift-automation-overview">
+            <div>
+              <p className="page-kicker">Automation</p>
+              <h2>Tự động tạo ca</h2>
+              <p>
+                Kỳ mới sẽ tự nhận các loại ca đang bật. Có thể chạy lại cho kỳ
+                OPEN mới nhất để tạo các ca còn thiếu.
+              </p>
+            </div>
 
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => void handleRunAutomation()}
-            disabled={
-              isRunningAutomation ||
-              isLoadingAutomation ||
-              enabledAutomationCount === 0 ||
-              !latestOpenPeriod
-            }
-          >
-            {isRunningAutomation ? "Đang tạo ca..." : "Chạy ngay"}
-          </button>
-        </div>
-      </section>
+            <div className="shift-automation-overview-actions">
+              <div className="shift-automation-target">
+                <span>Kỳ mục tiêu</span>
+                <strong>{latestOpenPeriod?.name ?? "Không có kỳ OPEN"}</strong>
+              </div>
 
-      {isLoadingAutomation ? (
-        <section className="content-card">
-          <div className="loading-copy">
-            <h2>Đang tải cấu hình ca tự động</h2>
-            <div className="loading-bar" />
-          </div>
-        </section>
-      ) : (
-        <ShiftAutomationTable
-          configs={automationConfigs}
-          pendingConfigId={pendingConfigId}
-          onEdit={(config) => {
-            setIsCreateAutomationOpen(false);
-            setSelectedAutomationConfig(config);
-            setErrorMessage(null);
-            setSuccessMessage(null);
-          }}
-          onToggle={handleToggleAutomationConfig}
-          onDelete={handleDeleteAutomationConfig}
-        />
-      )}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void handleRunAutomation()}
+                disabled={
+                  isRunningAutomation ||
+                  isLoadingAutomation ||
+                  enabledAutomationCount === 0 ||
+                  !latestOpenPeriod
+                }
+              >
+                {isRunningAutomation ? "Đang tạo ca..." : "Chạy ngay"}
+              </button>
+            </div>
+          </section>
 
-      <section className="shift-period-card shift-period-card-spaced">
-        <div className="shift-period-selector">
-          <div>
-            <h2>Ca theo kỳ xếp ca</h2>
-            <p>Chọn kỳ để xem và quản lý các ca đã được tạo.</p>
-          </div>
-
-          <div className="shift-period-select-wrapper">
-            <label htmlFor="shift-period">Kỳ xếp ca</label>
-            <select
-              id="shift-period"
-              value={selectedPeriodId}
-              onChange={(event) => {
-                setSelectedPeriodId(event.target.value);
-                setSelectedShift(null);
-                setIsCreateShiftOpen(false);
+          {isLoadingAutomation ? (
+            <section className="content-card">
+              <div className="loading-copy">
+                <h2>Đang tải cấu hình ca tự động</h2>
+                <div className="loading-bar" />
+              </div>
+            </section>
+          ) : (
+            <ShiftAutomationTable
+              configs={automationConfigs}
+              pendingConfigId={pendingConfigId}
+              onEdit={(config) => {
+                setIsCreateAutomationOpen(false);
+                setSelectedAutomationConfig(config);
                 setErrorMessage(null);
                 setSuccessMessage(null);
               }}
-              disabled={isLoadingPeriods || periods.length === 0}
-            >
-              {periods.map((period) => (
-                <option key={period.id} value={period.id}>
-                  {period.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {selectedPeriod && (
-          <div className="shift-period-summary">
-            <div>
-              <span>Thời gian</span>
-              <strong>
-                {formatDate(selectedPeriod.start_date)} →{" "}
-                {formatDate(selectedPeriod.end_date)}
-              </strong>
-            </div>
-            <div>
-              <span>Trạng thái</span>
-              <strong>{PERIOD_STATUS_LABELS[selectedPeriod.status]}</strong>
-            </div>
-            <div>
-              <span>Số ca</span>
-              <strong>{shifts.length}</strong>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {!isLoadingPeriods && periods.length === 0 && (
-        <section className="content-card">
-          <div className="empty-state">
-            <h2>Chưa có kỳ xếp ca</h2>
-            <p>Hãy tạo kỳ xếp ca trước khi tạo ca làm.</p>
-          </div>
-        </section>
+              onToggle={handleToggleAutomationConfig}
+              onDelete={handleDeleteAutomationConfig}
+            />
+          )}
+        </>
       )}
 
-      {selectedPeriod?.status === "REGISTRATION_CLOSED" && (
-        <div className="shift-page-notice warning">
-          Kỳ này đã đóng đăng ký. Không thể tạo ca thủ công mới. Ca hiện có chỉ
-          sửa hoặc xóa được nếu chưa có thành viên đăng ký.
-        </div>
-      )}
+      {activeTab === "period" && (
+        <>
+          <section className="shift-period-card shift-period-card-spaced">
+            <div className="shift-period-selector">
+              <div>
+                <h2>Ca theo kỳ xếp ca</h2>
+                <p>Chọn kỳ để xem và quản lý các ca đã được tạo.</p>
+              </div>
 
-      {selectedPeriod &&
-        !["OPEN", "REGISTRATION_CLOSED"].includes(selectedPeriod.status) && (
-          <div className="shift-page-notice locked">
-            Kỳ đã bước vào quá trình xếp lịch. Danh sách ca hiện bị khóa chỉnh
-            sửa.
-          </div>
-        )}
-
-      {selectedPeriodId &&
-        (isLoadingShifts ? (
-          <section className="content-card">
-            <div className="loading-copy">
-              <h2>Đang tải ca làm</h2>
-              <div className="loading-bar" />
+              <div className="shift-period-select-wrapper">
+                <label htmlFor="shift-period">Kỳ xếp ca</label>
+                <select
+                  id="shift-period"
+                  value={selectedPeriodId}
+                  onChange={(event) => {
+                    setSelectedPeriodId(event.target.value);
+                    setSelectedShift(null);
+                    setIsCreateShiftOpen(false);
+                    setErrorMessage(null);
+                    setSuccessMessage(null);
+                  }}
+                  disabled={isLoadingPeriods || periods.length === 0}
+                >
+                  {periods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {period.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
+
+            {selectedPeriod && (
+              <div className="shift-period-summary">
+                <div>
+                  <span>Thời gian</span>
+                  <strong>
+                    {formatDate(selectedPeriod.start_date)} →{" "}
+                    {formatDate(selectedPeriod.end_date)}
+                  </strong>
+                </div>
+                <div>
+                  <span>Trạng thái</span>
+                  <strong>{PERIOD_STATUS_LABELS[selectedPeriod.status]}</strong>
+                </div>
+                <div>
+                  <span>Số ca</span>
+                  <strong>{shifts.length}</strong>
+                </div>
+              </div>
+            )}
           </section>
-        ) : (
-          <ShiftsTable
-            shifts={shifts}
-            pendingShiftId={pendingShiftId}
-            canManage={canManageShift}
-            onEdit={(shift) => {
-              setIsCreateShiftOpen(false);
-              setSelectedShift(shift);
-              setErrorMessage(null);
-              setSuccessMessage(null);
-            }}
-            onDelete={handleDeleteShift}
-          />
-        ))}
+
+          {!isLoadingPeriods && periods.length === 0 && (
+            <section className="content-card">
+              <div className="empty-state">
+                <h2>Chưa có kỳ xếp ca</h2>
+                <p>Hãy tạo kỳ xếp ca trước khi tạo ca làm.</p>
+              </div>
+            </section>
+          )}
+
+          {selectedPeriod?.status === "REGISTRATION_CLOSED" && (
+            <div className="shift-page-notice warning">
+              Kỳ này đã đóng đăng ký. Không thể tạo ca thủ công mới. Ca hiện có
+              chỉ sửa hoặc xóa được nếu chưa có thành viên đăng ký.
+            </div>
+          )}
+
+          {selectedPeriod &&
+            !["OPEN", "REGISTRATION_CLOSED"].includes(
+              selectedPeriod.status,
+            ) && (
+              <div className="shift-page-notice locked">
+                Kỳ đã bước vào quá trình xếp lịch. Danh sách ca hiện bị khóa
+                chỉnh sửa.
+              </div>
+            )}
+
+          {selectedPeriodId &&
+            (isLoadingShifts ? (
+              <section className="content-card">
+                <div className="loading-copy">
+                  <h2>Đang tải ca làm</h2>
+                  <div className="loading-bar" />
+                </div>
+              </section>
+            ) : (
+              <ShiftsTable
+                shifts={shifts}
+                pendingShiftId={pendingShiftId}
+                canManage={canManageShift}
+                onEdit={(shift) => {
+                  setIsCreateShiftOpen(false);
+                  setSelectedShift(shift);
+                  setErrorMessage(null);
+                  setSuccessMessage(null);
+                }}
+                onDelete={handleDeleteShift}
+              />
+            ))}
+        </>
+      )}
 
       {isShiftModalOpen &&
         selectedPeriod &&

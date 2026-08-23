@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 
 import type {
   AppGender,
+  MonthlyWorkloadSummary,
   ScheduleAssignmentCandidate,
   ScheduleShiftOverview,
 } from "./types";
@@ -11,6 +12,7 @@ type AssignmentPickerModalProps = {
   shift: ScheduleShiftOverview;
   preferredGender: AppGender | null;
   candidates: ScheduleAssignmentCandidate[];
+  monthlyWorkload: MonthlyWorkloadSummary[];
   isLoading: boolean;
   isSubmitting: boolean;
   errorMessage: string | null;
@@ -43,6 +45,7 @@ export const AssignmentPickerModal = memo(function AssignmentPickerModal({
   shift,
   preferredGender,
   candidates,
+  monthlyWorkload,
   isLoading,
   isSubmitting,
   errorMessage,
@@ -51,16 +54,57 @@ export const AssignmentPickerModal = memo(function AssignmentPickerModal({
 }: AssignmentPickerModalProps) {
   const [query, setQuery] = useState("");
 
+  const workloadByUser = useMemo(
+    () => new Map(monthlyWorkload.map((item) => [item.id, item])),
+    [monthlyWorkload],
+  );
+
   const filteredCandidates = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("vi");
-    if (!normalized) return candidates;
+    const targetDay = new Date(`${shift.shift_date}T00:00:00`).getDay();
 
-    return candidates.filter((candidate) =>
+    const ranked = candidates
+      .map((candidate, index) => ({ candidate, index }))
+      .sort((left, right) => {
+        if (
+          left.candidate.registered_for_shift !==
+          right.candidate.registered_for_shift
+        ) {
+          return left.candidate.registered_for_shift ? -1 : 1;
+        }
+
+        const leftWorkload = workloadByUser.get(left.candidate.id);
+        const rightWorkload = workloadByUser.get(right.candidate.id);
+
+        if (targetDay === 0) {
+          const sundayCompare =
+            (leftWorkload?.sunday_days ?? 0) -
+            (rightWorkload?.sunday_days ?? 0);
+          if (sundayCompare !== 0) return sundayCompare;
+        } else if (targetDay === 6) {
+          const saturdayCompare =
+            (leftWorkload?.saturday_days ?? 0) -
+            (rightWorkload?.saturday_days ?? 0);
+          if (saturdayCompare !== 0) return saturdayCompare;
+        }
+
+        const weightedCompare =
+          (leftWorkload?.weighted_score ?? 0) -
+          (rightWorkload?.weighted_score ?? 0);
+        if (weightedCompare !== 0) return weightedCompare;
+
+        return left.index - right.index;
+      })
+      .map(({ candidate }) => candidate);
+
+    if (!normalized) return ranked;
+
+    return ranked.filter((candidate) =>
       `${candidate.display_name} ${candidate.email}`
         .toLocaleLowerCase("vi")
         .includes(normalized),
     );
-  }, [candidates, query]);
+  }, [candidates, query, shift.shift_date, workloadByUser]);
 
   const candidateSummary = useMemo(() => {
     const registeredCount = candidates.filter(
@@ -180,6 +224,7 @@ export const AssignmentPickerModal = memo(function AssignmentPickerModal({
                 candidate.max_shifts_per_day - candidate.day_assigned_count,
                 0,
               );
+              const monthWorkload = workloadByUser.get(candidate.id);
 
               return (
                 <button
@@ -221,6 +266,11 @@ export const AssignmentPickerModal = memo(function AssignmentPickerModal({
                             : "Chưa cập nhật giới tính"}
                       </span>
                       <span>Điểm ưu tiên {candidate.priority_score}</span>
+                      <span>CN tháng {monthWorkload?.sunday_days ?? 0}</span>
+                      <span>T7 tháng {monthWorkload?.saturday_days ?? 0}</span>
+                      <span>
+                        Điểm tải tháng {monthWorkload?.weighted_score ?? 0}
+                      </span>
                       {preferredGender && !candidate.gender_preference_match ? (
                         <span>Khác giới tính ưu tiên</span>
                       ) : (
@@ -261,9 +311,9 @@ export const AssignmentPickerModal = memo(function AssignmentPickerModal({
         </div>
 
         <div className="schedule-override-note">
-          <strong>Thứ tự ưu tiên:</strong> đã đăng ký ca → phù hợp giới tính ưu
-          tiên → tải tuần/ngày thấp → ít cơ hội ca khác hơn. Admin vẫn có thể
-          override availability khi cần.
+          <strong>Thứ tự ưu tiên:</strong> đã đăng ký ca → cân bằng Chủ nhật/Thứ
+          7 theo tháng → điểm tải tháng thấp → ưu tiên giới tính → tải tuần/ngày
+          thấp. Admin vẫn có thể override availability khi cần.
         </div>
       </div>
     </div>,

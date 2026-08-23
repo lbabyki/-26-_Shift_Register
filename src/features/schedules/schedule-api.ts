@@ -4,10 +4,12 @@ import type {
   AppGender,
   GenerateScheduleResult,
   MyPublishedSchedule,
+  MonthlyWorkloadSummary,
   ScheduleAssignmentCandidate,
   ScheduleMemberSummary,
   ScheduleOverview,
   SchedulePeriod,
+  ScheduleRegistrationMember,
   ScheduleWorkflowResult,
 } from "./types";
 
@@ -244,4 +246,35 @@ export async function getMyPublishedSchedule(
   }
 
   return (data ?? null) as MyPublishedSchedule | null;
+}
+
+export async function getScheduleRegistrationOverview(
+  periodId: string,
+): Promise<ScheduleRegistrationMember[]> {
+  const { data, error } = await supabase.rpc(
+    "get_schedule_registration_overview",
+    { p_period_id: periodId },
+  );
+
+  if (error) {
+    throw new Error(`Không thể tải chi tiết đăng ký ca: ${error.message}`);
+  }
+
+  return (data ?? []) as ScheduleRegistrationMember[];
+}
+
+export async function getMonthlyWorkloadSummary(
+  referenceDate: string,
+  periodId?: string,
+): Promise<MonthlyWorkloadSummary[]> {
+  const { data, error } = await supabase.rpc("get_monthly_workload_summary", {
+    p_reference_date: referenceDate,
+    p_period_id: periodId ?? null,
+  });
+
+  if (error) {
+    throw new Error(`Không thể tải cân bằng lịch theo tháng: ${error.message}`);
+  }
+
+  return (data ?? []) as MonthlyWorkloadSummary[];
 }
