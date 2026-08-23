@@ -1,241 +1,365 @@
-import { memo, useMemo, useState } from "react";
-
-import type { ScheduleOverview } from "./types";
+import type { ScheduleOverview, ScheduleShiftOverview } from "./types";
 
 type ScheduleImageExportButtonProps = {
   overview: ScheduleOverview;
 };
 
-const WEEKDAY_LABELS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+type ShiftRow = {
+  key: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  shiftsByDate: Map<string, ScheduleShiftOverview>;
+};
 
 function parseDateOnly(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
 
-function formatDayMonth(value: string): string {
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-  }).format(parseDateOnly(value));
+function formatDateOnly(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
-function formatFileDate(value: string): string {
-  const [year, month, day] = value.split("-");
-  return `${day}-${month}-${year}`;
-}
-
-function getDatesInRange(startDate: string, endDate: string): string[] {
-  const start = parseDateOnly(startDate);
-  const end = parseDateOnly(endDate);
+function buildDateRange(startDate: string, endDate: string): string[] {
   const result: string[] = [];
+  const cursor = parseDateOnly(startDate);
+  const end = parseDateOnly(endDate);
 
-  for (
-    let cursor = new Date(start);
-    cursor <= end;
-    cursor.setDate(cursor.getDate() + 1)
-  ) {
-    const year = cursor.getFullYear();
-    const month = String(cursor.getMonth() + 1).padStart(2, "0");
-    const day = String(cursor.getDate()).padStart(2, "0");
-    result.push(`${year}-${month}-${day}`);
+  while (cursor <= end) {
+    result.push(formatDateOnly(cursor));
+    cursor.setDate(cursor.getDate() + 1);
   }
 
   return result;
 }
 
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  value: string,
-  maxWidth: number,
-): string[] {
-  const words = value.trim().split(/\s+/);
-  const lines: string[] = [];
-  let current = "";
-
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-
-    if (ctx.measureText(next).width <= maxWidth || !current) {
-      current = next;
-    } else {
-      lines.push(current);
-      current = word;
-    }
+function getWeekdayTitle(value: string): string {
+  const day = parseDateOnly(value).getDay();
+  switch (day) {
+    case 0:
+      return "CHỦ NHẬT";
+    case 1:
+      return "THỨ 2";
+    case 2:
+      return "THỨ 3";
+    case 3:
+      return "THỨ 4";
+    case 4:
+      return "THỨ 5";
+    case 5:
+      return "THỨ 6";
+    case 6:
+      return "THỨ 7";
+    default:
+      return "";
   }
-
-  if (current) lines.push(current);
-  return lines.length > 0 ? lines : [value];
 }
 
-export const ScheduleImageExportButton = memo(
-  function ScheduleImageExportButton({
-    overview,
-  }: ScheduleImageExportButtonProps) {
-    const [isExporting, setIsExporting] = useState(false);
+function getDayMonth(value: string): string {
+  const date = parseDateOnly(value);
+  return `${String(date.getDate()).padStart(2, "0")}-${String(
+    date.getMonth() + 1,
+  ).padStart(2, "0")}`;
+}
 
-    const totalAssignments = useMemo(
-      () =>
-        overview.shifts.reduce(
-          (total, shift) => total + shift.assignments.length,
-          0,
-        ),
-      [overview.shifts],
+function formatTime(value: string): string {
+  return value.slice(0, 5);
+}
+
+function displayName(fullName: string | null, email: string): string {
+  return fullName?.trim() || email;
+}
+
+function formatPeriodRange(startDate: string, endDate: string): string {
+  return `${getDayMonth(startDate)} - ${getDayMonth(endDate)}`;
+}
+
+function getRows(shifts: ScheduleShiftOverview[]): ShiftRow[] {
+  const rowMap = new Map<string, ShiftRow>();
+
+  for (const shift of shifts) {
+    const key = `${shift.start_time}|${shift.end_time}|${shift.name}`;
+    const row =
+      rowMap.get(key) ??
+      ({
+        key,
+        name: shift.name,
+        startTime: shift.start_time,
+        endTime: shift.end_time,
+        shiftsByDate: new Map<string, ScheduleShiftOverview>(),
+      } satisfies ShiftRow);
+
+    row.shiftsByDate.set(shift.shift_date, shift);
+    rowMap.set(key, row);
+  }
+
+  return [...rowMap.values()].sort((left, right) => {
+    const timeCompare = left.startTime.localeCompare(right.startTime);
+    if (timeCompare !== 0) return timeCompare;
+    return left.name.localeCompare(right.name, "vi");
+  });
+}
+
+function downloadCanvas(canvas: HTMLCanvasElement, fileName: string) {
+  const link = document.createElement("a");
+  link.href = canvas.toDataURL("image/png");
+  link.download = fileName;
+  link.click();
+}
+
+function drawCenteredLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  lineHeight: number,
+) {
+  const totalTextHeight = Math.max(lines.length, 1) * lineHeight;
+  let cursorY = y + (height - totalTextHeight) / 2 + lineHeight * 0.82;
+
+  for (const line of lines) {
+    ctx.fillText(line, x + width / 2, cursorY);
+    cursorY += lineHeight;
+  }
+}
+
+export function ScheduleImageExportButton({
+  overview,
+}: ScheduleImageExportButtonProps) {
+  const handleExport = () => {
+    const dates = buildDateRange(
+      overview.period.start_date,
+      overview.period.end_date,
     );
+    const rows = getRows(overview.shifts);
 
-    const handleExport = () => {
-      if (isExporting || totalAssignments === 0) return;
+    if (dates.length === 0 || rows.length === 0) {
+      window.alert("Kỳ này chưa có dữ liệu để xuất ảnh.");
+      return;
+    }
 
-      setIsExporting(true);
+    const margin = 36;
+    const titleHeight = 90;
+    const tableTopGap = 18;
+    const dayColumnWidth = 180;
+    const shiftColumnWidth = 210;
+    const headerTitleHeight = 54;
+    const headerDateHeight = 34;
+    const headerTotalHeight = headerTitleHeight + headerDateHeight;
+    const lineHeight = 28;
+    const cellPadding = 14;
+    const minRowHeight = 86;
 
-      try {
-        const dates = getDatesInRange(
-          overview.period.start_date,
-          overview.period.end_date,
-        );
+    const rowHeights = rows.map((row) => {
+      let maxLines = 1;
 
-        const namesByDate = new Map<string, string[]>();
-        for (const date of dates) namesByDate.set(date, []);
-
-        for (const shift of overview.shifts) {
-          const names = namesByDate.get(shift.shift_date) ?? [];
-          const unique = new Set(names);
-
-          for (const assignment of shift.assignments) {
-            unique.add(assignment.full_name?.trim() || assignment.email);
-          }
-
-          namesByDate.set(
-            shift.shift_date,
-            [...unique].sort((a, b) => a.localeCompare(b, "vi")),
-          );
-        }
-
-        const scale = 2;
-        const columnWidth = 220;
-        const horizontalPadding = 54;
-        const titleHeight = 116;
-        const headerHeight = 92;
-        const innerPadding = 18;
-        const fontSize = 22;
-        const lineHeight = 31;
-
-        const measureCanvas = document.createElement("canvas");
-        const measureCtx = measureCanvas.getContext("2d");
-        if (!measureCtx) throw new Error("Trình duyệt không hỗ trợ Canvas.");
-
-        measureCtx.font = `600 ${fontSize}px Arial, sans-serif`;
-
-        const wrappedNames = dates.map((date) =>
-          (namesByDate.get(date) ?? []).flatMap((name) =>
-            wrapText(measureCtx, name, columnWidth - innerPadding * 2),
-          ),
-        );
-
-        const maxNameLines = Math.max(
-          1,
-          ...wrappedNames.map((lines) => lines.length),
-        );
-        const bodyHeight = Math.max(220, maxNameLines * lineHeight + 54);
-        const logicalWidth = horizontalPadding * 2 + columnWidth * dates.length;
-        const logicalHeight = titleHeight + headerHeight + bodyHeight + 52;
-
-        const canvas = document.createElement("canvas");
-        canvas.width = logicalWidth * scale;
-        canvas.height = logicalHeight * scale;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Trình duyệt không hỗ trợ Canvas.");
-
-        ctx.scale(scale, scale);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, logicalWidth, logicalHeight);
-
-        ctx.fillStyle = "#111827";
-        ctx.font = "700 34px Arial, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("LỊCH LÀM VIỆC", logicalWidth / 2, 48);
-
-        ctx.fillStyle = "#4b5563";
-        ctx.font = "500 20px Arial, sans-serif";
-        ctx.fillText(
-          `${formatDayMonth(overview.period.start_date)} - ${formatDayMonth(
-            overview.period.end_date,
-          )}`,
-          logicalWidth / 2,
-          82,
-        );
-
-        const tableX = horizontalPadding;
-        const tableY = titleHeight;
-
-        dates.forEach((date, index) => {
-          const x = tableX + index * columnWidth;
-          const parsed = parseDateOnly(date);
-
-          ctx.fillStyle = "#f3f4f6";
-          ctx.fillRect(x, tableY, columnWidth, headerHeight);
-
-          ctx.strokeStyle = "#9ca3af";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x, tableY, columnWidth, headerHeight + bodyHeight);
-
-          ctx.fillStyle = "#111827";
-          ctx.font = "700 24px Arial, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            WEEKDAY_LABELS[parsed.getDay()] ?? "--",
-            x + columnWidth / 2,
-            tableY + 34,
-          );
-
-          ctx.fillStyle = "#4b5563";
-          ctx.font = "600 19px Arial, sans-serif";
-          ctx.fillText(formatDayMonth(date), x + columnWidth / 2, tableY + 65);
-
-          const lines = wrappedNames[index];
-          ctx.fillStyle = "#111827";
-          ctx.font = `600 ${fontSize}px Arial, sans-serif`;
-          ctx.textAlign = "left";
-
-          if (lines.length === 0) {
-            ctx.fillStyle = "#9ca3af";
-            ctx.textAlign = "center";
-            ctx.fillText("—", x + columnWidth / 2, tableY + headerHeight + 58);
-          } else {
-            let cursorY = tableY + headerHeight + 44;
-            for (const line of lines) {
-              ctx.fillText(line, x + innerPadding, cursorY);
-              cursorY += lineHeight;
-            }
-          }
-        });
-
-        const link = document.createElement("a");
-        link.download = `lich-lam-${formatFileDate(
-          overview.period.start_date,
-        )}_${formatFileDate(overview.period.end_date)}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-      } finally {
-        setIsExporting(false);
+      for (const date of dates) {
+        const shift = row.shiftsByDate.get(date);
+        const lineCount = Math.max(shift?.assignments.length ?? 0, 1);
+        if (lineCount > maxLines) maxLines = lineCount;
       }
-    };
 
-    return (
-      <button
-        type="button"
-        className="secondary-button schedule-export-button"
-        onClick={handleExport}
-        disabled={isExporting || totalAssignments === 0}
-        title={
-          totalAssignments === 0
-            ? "Chưa có phân công để xuất ảnh"
-            : "Xuất bảng lịch dạng PNG để gửi vào group"
-        }
-      >
-        {isExporting ? "Đang tạo ảnh..." : "Xuất PNG"}
-      </button>
+      return Math.max(minRowHeight, cellPadding * 2 + maxLines * lineHeight);
+    });
+
+    const tableWidth = dayColumnWidth * dates.length + shiftColumnWidth;
+    const totalHeight =
+      margin +
+      titleHeight +
+      tableTopGap +
+      headerTotalHeight +
+      rowHeights.reduce((sum, current) => sum + current, 0) +
+      margin;
+    const totalWidth = margin * 2 + tableWidth;
+
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = totalWidth * scale;
+    canvas.height = totalHeight * scale;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      window.alert("Trình duyệt không hỗ trợ xuất ảnh lịch.");
+      return;
+    }
+
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, totalWidth, totalHeight);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+
+    // Title
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 34px Arial, sans-serif";
+    ctx.fillText("LỊCH LÀM VIỆC", totalWidth / 2, margin + 8);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "600 18px Arial, sans-serif";
+    ctx.fillText(
+      formatPeriodRange(overview.period.start_date, overview.period.end_date),
+      totalWidth / 2,
+      margin + 42,
     );
-  },
-);
+
+    // Table outer coordinates
+    const tableX = margin;
+    let currentY = margin + titleHeight + tableTopGap;
+
+    // Header row: titles and date row styling.
+    ctx.strokeStyle = "#1f2937";
+    ctx.lineWidth = 1.25;
+
+    dates.forEach((date, index) => {
+      const x = tableX + index * dayColumnWidth;
+      // Title header
+      ctx.fillStyle = "#c9ddf3";
+      ctx.fillRect(x, currentY, dayColumnWidth, headerTitleHeight);
+      ctx.strokeRect(x, currentY, dayColumnWidth, headerTitleHeight);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 20px Arial, sans-serif";
+      drawCenteredLines(
+        ctx,
+        [getWeekdayTitle(date)],
+        x,
+        currentY,
+        dayColumnWidth,
+        headerTitleHeight,
+        20,
+      );
+
+      // Date header
+      ctx.fillStyle = "#e8eef6";
+      ctx.fillRect(
+        x,
+        currentY + headerTitleHeight,
+        dayColumnWidth,
+        headerDateHeight,
+      );
+      ctx.strokeRect(
+        x,
+        currentY + headerTitleHeight,
+        dayColumnWidth,
+        headerDateHeight,
+      );
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 16px Arial, sans-serif";
+      drawCenteredLines(
+        ctx,
+        [getDayMonth(date)],
+        x,
+        currentY + headerTitleHeight,
+        dayColumnWidth,
+        headerDateHeight,
+        16,
+      );
+    });
+
+    const shiftColumnX = tableX + dayColumnWidth * dates.length;
+    ctx.fillStyle = "#efe3b6";
+    ctx.fillRect(
+      shiftColumnX,
+      currentY,
+      shiftColumnWidth,
+      headerTitleHeight + headerDateHeight,
+    );
+    ctx.strokeRect(
+      shiftColumnX,
+      currentY,
+      shiftColumnWidth,
+      headerTitleHeight + headerDateHeight,
+    );
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "700 20px Arial, sans-serif";
+    drawCenteredLines(
+      ctx,
+      ["CA LÀM"],
+      shiftColumnX,
+      currentY,
+      shiftColumnWidth,
+      headerTitleHeight + headerDateHeight,
+      20,
+    );
+
+    currentY += headerTotalHeight;
+
+    rows.forEach((row, rowIndex) => {
+      const rowHeight = rowHeights[rowIndex];
+
+      dates.forEach((date, dateIndex) => {
+        const x = tableX + dateIndex * dayColumnWidth;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, currentY, dayColumnWidth, rowHeight);
+        ctx.strokeRect(x, currentY, dayColumnWidth, rowHeight);
+
+        const shift = row.shiftsByDate.get(date);
+        const names =
+          shift && shift.assignments.length > 0
+            ? [...shift.assignments]
+                .sort((a, b) =>
+                  displayName(a.full_name, a.email).localeCompare(
+                    displayName(b.full_name, b.email),
+                    "vi",
+                  ),
+                )
+                .map((assignment) =>
+                  displayName(assignment.full_name, assignment.email),
+                )
+            : ["-"];
+
+        ctx.fillStyle =
+          shift && shift.assignments.length > 0 ? "#111827" : "#94a3b8";
+        ctx.font =
+          shift && shift.assignments.length > 0
+            ? "600 15px Arial, sans-serif"
+            : "600 15px Arial, sans-serif";
+        drawCenteredLines(
+          ctx,
+          names,
+          x + 8,
+          currentY + 6,
+          dayColumnWidth - 16,
+          rowHeight - 12,
+          lineHeight,
+        );
+      });
+
+      ctx.fillStyle = "#f7efd0";
+      ctx.fillRect(shiftColumnX, currentY, shiftColumnWidth, rowHeight);
+      ctx.strokeRect(shiftColumnX, currentY, shiftColumnWidth, rowHeight);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 18px Arial, sans-serif";
+      drawCenteredLines(
+        ctx,
+        [
+          row.name.toUpperCase(),
+          `(${formatTime(row.startTime)} - ${formatTime(row.endTime)})`,
+        ],
+        shiftColumnX + 8,
+        currentY + 4,
+        shiftColumnWidth - 16,
+        rowHeight - 8,
+        24,
+      );
+
+      currentY += rowHeight;
+    });
+
+    const fileName = `lich-lam-${overview.period.start_date}-${overview.period.end_date}.png`;
+    downloadCanvas(canvas, fileName);
+  };
+
+  return (
+    <button type="button" className="secondary-button" onClick={handleExport}>
+      Xuất PNG dạng bảng
+    </button>
+  );
+}
